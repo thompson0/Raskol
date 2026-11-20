@@ -1,0 +1,61 @@
+# 001 — Tarefas
+
+> Spec: [spec.md](./spec.md) · Plano: [plan.md](./plan.md)
+> Legenda: `[ ]` pendente · `[~]` em andamento · `[x]` feito
+
+## Contrato
+
+- [ ] DTOs de auth, perfil e relações em `drocsid-protocol`
+- [ ] OpenAPI + schemas WS + tipos TS gerados
+- [ ] Fixtures: `session.ready`, `presence.updated`, `relationship.*`
+- [ ] Códigos de erro: `invalid_credentials`, `email_not_verified`, `rate_limited`
+
+## Auth
+
+- [ ] Argon2id (parâmetros OWASP) + salt
+- [ ] Registro com `handle` único e normalizado
+- [ ] Login e `invalid_credentials` genérico
+- [ ] Guest (`device_id`) com escopo de sala
+- [ ] Access JWT Ed25519 (10 min) + `kid`
+- [ ] Refresh opaco rotativo + família + revogação
+- [ ] Logout e denylist `revoked:{jti}`
+- [ ] Verificação de e-mail (token 24 h, uso único)
+- [ ] Reset de senha (token 1 h, uso único)
+- [ ] Rate limit: login, registro, reset, reenvio
+
+## Perfil e social
+
+- [ ] `GET/PATCH /v1/users/@me` e perfil público
+- [ ] Avatar/banner por URL pré-assinada
+- [ ] Pedido de amizade, aceite, remoção
+- [ ] Bloqueio assimétrico com efeito em DM/pedido
+- [ ] `relationship.*` no gateway
+
+## Presença
+
+- [ ] `presence.set` + `presence.updated`
+- [ ] TTL 60 s e reconciliação
+- [ ] Inatividade pelo SO
+- [ ] `invisible` / `dnd` / `idle`
+- [ ] Assinatura preguiçosa (`subscribe`)
+
+## RLS e dados
+
+- [ ] Policies de `users`, `identities`, `auth_tokens`, `relationships`
+- [ ] `drocsid_auth` vs `drocsid_app`
+- [ ] Matriz de teste: anônimo, outro usuário, dono
+- [ ] Migração SeaORM + SQL de RLS embutido
+
+## E-mail
+
+- [ ] SES configurado (sandbox → produção)
+- [ ] Template de verificação (pt-BR)
+- [ ] Template de reset (pt-BR)
+- [ ] Bounce/complaint registrados
+
+## Operação
+
+- [ ] Métricas de auth, refresh, e-mail e presença
+- [ ] Spans sem PII
+- [ ] Alertas de falha de login/SES
+- [ ] `docs/decisions.md` e `docs/contract.md` atualizados

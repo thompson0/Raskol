@@ -1,0 +1,65 @@
+# ---------- Rust ----------
+target/
+**/*.rs.bk
+*.pdb
+
+# ---------- Tauri / Node ----------
+node_modules/
+dist/
+.vite/
+apps/drocsid-client/src-tauri/gen/
+apps/drocsid-client/src-tauri/target/
+
+# ---------- Segredos e config local ----------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+config/local.toml
+*.local.toml
+
+# ---------- Dados locais / volumes ----------
+.data/
+volumes/
+*.sqlite
+*.sqlite3
+*.db
+
+# ---------- Testes, cobertura e benchmarks ----------
+coverage/
+lcov.info
+*.profraw
+criterion/
+
+# ---------- Logs ----------
+*.log
+logs/
+
+# ---------- SO / editores ----------
+.DS_Store
+Thumbs.db
+.idea/
+*.iml
+.vscode/
+!.vscode/extensions.json
+
+# ---------- Artefatos de build ----------
+/build/
+*.msi
+*.dmg
+*.AppImage
+*.deb
+
+# ---------- Notas locais (não versionadas) ----------
+scratch/
+notes/local/
+
+# NÃO ignorar:
+# - Cargo.lock (workspace de binário: versionar)
+# - .sqlx/ (queries offline do sqlx: versionar)
+# - migrations/ (versionar)
+# - docs/ e AGENTS.md (fonte da verdade)

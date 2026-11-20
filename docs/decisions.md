@@ -1,0 +1,238 @@
+# Decisões (ADR log)
+
+> Append-only. Uma decisão por seção, com contexto, escolha e consequência.
+> Status: **aceita**, **proposta** (falta spike/aprovação) ou **revogada**.
+> Alternativas detalhadas: histórico do git (PRs).
+
+## Princípios técnicos
+
+1. **Mídia em WebRTC/UDP**; WebSocket só controle.
+2. **SFU próprio em Rust** (`str0m`), sem MCU e sem transcodificação.
+3. **Nada de async nem lock no caminho de mídia**: sala pertence a um worker.
+4. **Contrato code-first**: tipos Rust → `contracts/`; PR aprovado pelos dois devs.
+5. **Postgres é a verdade**, Redis é efêmero, S3 guarda anexos.
+6. **Nenhum frame de mídia** em WebSocket, Redis, Postgres ou IPC do Tauri.
+7. **Permissão no servidor**; o cliente só esconde a ação.
+8. IDs **UUIDv7** na aplicação; protocolo em **snake_case**.
+9. **Egress é o custo nº 1**: simulcast, pausa de track, mídia em dedicado.
+10. **Sem injeção/hook** em processo de jogo; só APIs oficiais de captura.
+
+---
+
+## ADR-001 — Tauri no desktop, React Native no mobile
+
+**Status:** aceita · **Contexto:** WebRTC nas WebViews é desigual; mobile precisa de chamada nativa.
+**Decisão:** desktop Tauri 2 + React/TS (DOM); mobile React Native + TS; núcleo TS em `packages/core`.
+**Consequência:** componentes visuais não são compartilhados; domínio, casos de uso e tipos são.
+
+## ADR-002 — Ordem de plataformas
+
+**Status:** aceita · **Decisão:** Windows → mobile (Android, depois iOS) → Linux → macOS.
+**Consequência:** Linux exige motor nativo completo (WebKitGTK não tem WebRTC).
+
+## ADR-003 — Motor de mídia híbrido
+
+**Status:** aceita · **Decisão:** porta `MediaEngine`; WebView primeiro, nativo (Rust + `str0m` +
+GStreamer) depois; mobile usa WebRTC do RN.
+**Consequência:** frames nunca passam pela IPC do Tauri (~190 MB/s a 1080p60).
+
+## ADR-004 — Comunidade desde o MVP
+
+**Status:** aceita · **Decisão:** comunidades, canais, DMs, amigos e chat persistente no MVP;
+transmissão é a prioridade de entrega (M1–M2 antes de M3).
+**Consequência:** escopo do backend cresce; comunidade entra em M3, antes do beta M4.
+
+## ADR-005 — Contrato code-first
+
+**Status:** aceita · **Decisão:** DTOs em `drocsid-protocol`; `utoipa` (OpenAPI), `schemars`
+(JSON Schema) e `ts-rs` (TS) geram `contracts/`, commitado.
+**Consequência:** mudança de contrato começa no Rust e exige aprovação dos dois devs.
+
+## ADR-006 — Gateway da conta + WS de sala
+
+**Status:** aceita · **Contexto:** DMs, presença e notificações não pertencem a uma sala.
+**Decisão:** duas conexões com o mesmo envelope; chat pelo gateway (`chat.send` com `nonce`),
+persistido por conversa; sala só mídia. Auth por `Authorization` no core Rust; **sem ticket**.
+**Consequência:** crate `drocsid-gateway`; retomada por `session.ready` + REST (`?after=`), sem replay.
+
+## ADR-007 — Vários participantes por usuário
+
+**Status:** aceita · **Decisão:** um usuário pode ter N sessões de mídia (ex.: voz na WebView e
+tela no processo nativo); `participant_id` é por sessão.
+**Consequência:** `room_members` é por usuário; estado de mídia não vai ao Postgres.
+
+## ADR-008 — WebRTC para mídia
+
+**Status:** aceita · **Decisão:** SRTP sobre UDP; WS apenas sinalização/presença/chat.
+**Consequência:** sem mídia em TCP; TURN só como fallback.
+
+## ADR-009 — SFU próprio em Rust
+
+**Status:** aceita · **Decisão:** `str0m`, sem MCU, sem transcodificação, 1 nó por sala no MVP.
+**Consequência:** `str0m` é 0.x → pin exato + adaptador `drocsid-rtc`.
+
+## ADR-010 — Frame mode no MVP
+
+**Status:** proposta (spike S3) · **Decisão:** frame mode; RTP mode como otimização medida.
+**Consequência:** forward sem copiar payload (`Arc<[u8]>`); CPU maior que RTP mode.
+
+## ADR-011 — Cliente sempre ofertante, dois PCs
+
+**Status:** proposta (spike S2) · **Decisão:** `pc-pub` e `pc-sub`; servidor nunca oferta.
+**Consequência:** sem glare; assinatura nova exige renegociação agrupada em 150–300 ms.
+
+## ADR-012 — Simulcast de 3 camadas
+
+**Status:** proposta (spike S2) · **Decisão:** `h`/`m`/`l` desde o MVP.
+**Consequência:** 40–60% menos egress; keyframe por camada e dedupe de PLI.
+
+## ADR-013 — Codecs
+
+**Status:** proposta (spike S1/S2) · **Decisão:** H.264 `packetization-mode=1`, VP8 fallback, AV1
+depois; áudio Opus 48 kHz; mic com DTX, jogo estéreo sem DTX.
+**Consequência:** sem transcodificação, o assinante precisa decodificar o codec do publicador.
+
+## ADR-014 — Limite de 8 áudios por cliente
+
+**Status:** aceita · **Decisão:** no máximo 8 streams de áudio decodificados.
+**Consequência:** em salas grandes, priorizar quem fala; mix no SFU é futuro.
+
+## ADR-015 — Áudio do jogo por loopback da saída
+
+**Status:** aceita, com risco · **Decisão:** WASAPI loopback / PipeWire monitor / ScreenCaptureKit.
+**Consequência:** risco de capturar a própria call; mitigar com loopback por processo.
+
+## ADR-016 — Motor nativo do cliente
+
+**Status:** aceita · **Decisão:** `str0m` cliente + GStreamer + `scap`/WGC/PipeWire/ScreenCaptureKit.
+**Consequência:** captura e encode nativos só a partir de M5; antes, WebView.
+
+## ADR-017 — Erros `problem+json`
+
+**Status:** aceita · **Decisão:** `type`, `title`, `status`, `detail`, `trace_id`, `code`,
+`retry_after_ms`; WS usa o mesmo `code`.
+**Consequência:** cliente trata por `code`, nunca por texto.
+
+## ADR-018 — `snake_case` no protocolo
+
+**Status:** aceita · **Decisão:** campos REST/WS em `snake_case`.
+**Consequência:** o TS gerado mantém os nomes; sem camada de conversão.
+
+## ADR-019 — Egress é a métrica nº 1
+
+**Status:** aceita · **Decisão:** mídia em servidor dedicado; controle em cloud.
+**Consequência:** simulcast, pausa de track e 4K opt-in.
+
+## ADR-020 — Licença AGPL-3.0-or-later
+
+**Status:** aceita · **Decisão:** licença do projeto.
+**Consequência:** contribuições e forks seguem a mesma licença.
+
+## ADR-021 — Sem injeção/hook em jogos
+
+**Status:** aceita · **Decisão:** só APIs oficiais de captura e enumeração de processos.
+**Consequência:** sem overlay in-game; anti-cheat não é acionado.
+
+## ADR-022 — RLS em todas as tabelas de produto
+
+**Status:** aceita · **Contexto:** IDOR e autorização esquecida no backend.
+**Decisão:** `ENABLE` + `FORCE ROW LEVEL SECURITY` em toda tabela; contexto `app.user_id` por
+transação (`set_config` local); funções auxiliares `SECURITY DEFINER`; `drocsid_worker` com
+`BYPASSRLS` só fora do request path.
+**Consequência:** toda query de usuário precisa de transação com contexto; RLS complementa, não
+substitui, a autorização de negócio.
+
+## ADR-023 — SeaORM no código, SQL só em migração/RLS
+
+**Status:** aceita · **Contexto:** produtividade e menos SQL espalhado; RLS exige `set_config`.
+**Decisão:** **SeaORM 2.x** para CRUD/relacionamentos e **SeaORM Migrator** para o schema em Rust
+(tabelas, colunas, índices, FKs, enums). SQL puro só no arquivo único de bootstrap/RLS embutido na
+migração e no `drocsid-store::session` (set_config).
+**Consequência:** schema é código Rust; RLS/grants/funções são DDL explícito em um arquivo revisado
+(o SeaQuery não tem builder de policy). DSL interno de policy foi descartado. `sqlx` é o driver;
+`sea-orm-migration-gen` é experimental.
+
+## ADR-024 — WebSocket no core Rust, sem ticket
+
+**Status:** aceita · **Contexto:** o WebSocket do navegador não aceita `Authorization`; o Tauri tem
+core Rust.
+**Decisão:** REST e os dois WS rodam no core Rust (`reqwest`/`tokio-tungstenite`) com header. O
+WebView nunca vê token. Ticket de WS foi **descartado**.
+**Consequência:** sem `ticket:{id}` no Redis nem `session.auth`; SDP/ICE e eventos vão por IPC.
+Cliente web futuro (fora do MVP) precisará de outra estratégia.
+
+## ADR-025 — Tokens
+
+**Status:** aceita · **Decisão:** access JWT Ed25519 (10 min, `aud=api`), refresh opaco rotativo,
+room JWT (10 min, `aud=sfu`, `room`, `participant_id`, `grants`). Revogação por `jti` no Redis.
+**Consequência:** SFU valida offline; WS não cai na expiração do access; kick usa `session.revoke`.
+
+## ADR-026 — Ferramentas do contrato
+
+**Status:** aceita · **Decisão:** `utoipa` (OpenAPI), `schemars` (JSON Schema) e `ts-rs` (TS) geram
+`contracts/` a partir de `drocsid-protocol`.
+**Consequência:** CI compara gerado vs commitado; PR de contrato exige dois devs.
+
+## ADR-027 — Monorepo
+
+**Status:** aceita · **Decisão:** backend, cliente e packages TS no mesmo repositório, com workspaces
+separados (Cargo/pnpm).
+**Consequência:** mudança de contrato quebra os dois lados no mesmo PR.
+
+## ADR-028 — Bootstrap SQL
+
+**Status:** aceita · **Decisão:** schemas, extensões, roles e grants vivem em
+`crates/drocsid-migration/src/sql/0001_bootstrap.sql`, embutido na migração SeaORM.
+**Consequência:** o SeaQuery não tem builder para isso; o restante do schema é Rust.
+
+## ADR-029 — Retenção de auditoria
+
+**Status:** aceita · **Decisão:** `audit.audit_events` fica **1 ano**, append-only; particionar por
+mês quando passar de ~10 GB.
+**Consequência:** purge anual via worker; sem FK para sobreviver à exclusão de usuário.
+
+## ADR-030 — Senha de sala
+
+**Status:** aceita · **Decisão:** Argon2id verificado na aplicação; `drocsid_app` lê
+`password_hash`, que nunca volta na API.
+**Consequência:** sem função definer para verificação; o risco fica no backend confiável.
+
+## ADR-031 — Login próprio com verificação de e-mail; social depois
+
+**Status:** aceita · **Contexto:** reduzir dependência externa no MVP.
+**Decisão:** e-mail + senha com verificação e reset no MVP; guest só para sala por link; Steam/Google/
+Discord ficam para fase posterior.
+**Consequência:** `identities` já aceita provedores externos, mas o MVP usa só `password` e `guest`.
+A ordem dos provedores sociais fica aberta.
+
+## ADR-032 — Transporte de mídia
+
+**Status:** aceita · **Decisão:** uma porta `7881/udp` por worker com `SO_REUSEPORT` e demux por
+endereço/ufrag; simulcast `h` 1080p60 ~5 Mbps, `m` 720p30 ~2 Mbps, `l` 540p30 ~0,8 Mbps; Opus 48 kHz,
+jogo 64k stereo, mic 32k mono, FEC on, DTX só no mic.
+**Consequência:** um range de portas a menos no firewall; ajustar bitrates com o benchmark S3.
+
+## ADR-033 — Capacidade e região do MVP
+
+**Status:** aceita · **Decisão:** SFU em **sa-east-1** (usuários no Brasil); **50 participantes** e
+**8 publicando** por sala; 8 áudios decodificados por cliente; 8 câmeras (4 em `h`).
+**Consequência:** revisar os números depois do M2; egress é o limitador real.
+
+## ADR-034 — Defaults do contrato v1
+
+**Status:** aceita · **Decisão:** eventos de comunidade **um por ação** (`guild.created`, etc.);
+`session.ready` enxuto (sem membros/histórico); chamada em DM toca 30 s com `reason` explícito;
+header no WS do RN a validar no M6 (fallback: token na primeira mensagem, só mobile); cliente web
+fora do MVP.
+**Consequência:** o contrato v1 está fechado; resta validação empírica de RN e S1–S3.
+
+---
+
+## Pendentes
+
+| ADR | Depende de |
+|---|---|
+| ADR-010 | spike S3 (frame vs RTP) |
+| ADR-011 | spike S2 |
+| ADR-012 | spike S2 |
+| ADR-013 | spikes S1/S2 |
