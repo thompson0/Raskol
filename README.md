@@ -1,17 +1,124 @@
 # Drocsid
 
-Plataforma de chamadas de vídeo com **screen share focado em jogos**: 1080p60, latência baixa e
-custo de egress agressivamente baixo. Backend em Rust, SFU próprio (`str0m`), cliente Tauri.
+Plataforma de comunicação em tempo real para jogadores: **comunidades, canais de texto e voz, DMs,
+amigos, vídeo e transmissão de jogos**. Diferencial: transmissão em 1080p60 (depois 1440p60/4K60)
+com baixo consumo no cliente e **egress baixo** no servidor.
 
-**Status:** pré-implementação — documentação de arquitetura em revisão.
+Backend **Rust** com SFU próprio (`str0m`); desktop **Tauri 2 + React**; mobile **React Native**.
+Projeto de portfólio, sem fins de lucro, equipe pequena.
 
-## Documentação
+**Estado:** M0 — fundação aprovada. Próxima spec: [`001-identity`](./specs/001-identity/spec.md) (draft).
 
-| Documento | Conteúdo |
+---
+
+## Specs
+
+Uma spec por funcionalidade. `plan.md` e `tasks.md` são criados **ao iniciar** a spec; `000` e `001` já têm (fundação e próxima entrega).
+
+| # | Spec | Entrega | Marco | Status |
+|---|---|---|---|---|
+| 000 | [foundation](./specs/000-foundation/spec.md) | repo, contrato v0, CI, ambiente, observabilidade | M0 | **approved** |
+| 001 | [identity](./specs/001-identity/spec.md) | conta, sessão, perfil, amigos, presença | M1/M3 | **draft** |
+| 002 | [media-core](./specs/002-media-core/spec.md) | salas, sinalização, SFU, simulcast, QoE | M1–M2 | backlog |
+| 003 | [voice](./specs/003-voice/spec.md) | voz em canal/DM, PTT, áudio, dispositivos | M2 | backlog |
+| 004 | [video-camera](./specs/004-video-camera/spec.md) | câmera, grade, foco, assinatura seletiva | M2 | backlog |
+| 005 | [screen-share](./specs/005-screen-share/spec.md) | compartilhar tela/janela, presets, assistir | M1–M2 | backlog |
+| 006 | [game-streaming](./specs/006-game-streaming/spec.md) | jogo com 1 clique, áudio por processo, clipes | M5 | backlog |
+| 007 | [community](./specs/007-community/spec.md) | servidores, canais, papéis, convites, moderação | M3 | backlog |
+| 008 | [messaging](./specs/008-messaging/spec.md) | chat de canal/DM/sala, anexos, leitura | M3 | backlog |
+| 009 | [desktop-client](./specs/009-desktop-client/spec.md) | shell Tauri, bandeja, updater, settings, i18n | M0–M4 | backlog |
+| 010 | [notifications](./specs/010-notifications/spec.md) | desktop + push mobile, regra de dispositivo ativo | M4/M6 | backlog |
+| 011 | [mobile](./specs/011-mobile/spec.md) | app RN, CallKit, segundo plano, assistir | M6 | backlog |
+| 012 | [scale-ops](./specs/012-scale-ops/spec.md) | multi-nó, cascade, LL-HLS, gravação | M9 | backlog |
+
+### Estado da documentação
+
+| Item | Estado |
 |---|---|
-| [00 — Índice](./docs/00-README.md) | decisões, glossário, convenções, estrutura do repo |
-| [01 — Arquitetura](./docs/01-arquitetura.md) | planos, fluxos, negociação SDP, SFU, escala, custo, contrato |
-| [02 — Stack](./docs/02-stack.md) | crates e versões, alternativas descartadas, toolchain, CI |
-| [03 — Features](./docs/03-features.md) | MoSCoW, spikes, épicos com aceite, fases, backlog |
+| Contrato v1 | **fechado** (ADR-034) |
+| Modelo de dados + RLS | **fechado** (ADR-022/023/028–030) |
+| ADRs | 001–034 registradas; **010–013** dependem dos spikes S1–S3 |
+| Specs | `000` approved · `001` draft (plano/tarefas prontos) · `002`–`012` backlog (plano/tarefas ao iniciar) |
+| Pendências | spikes S1–S3; stack de UI (front); 4K/cascade/E2EE (futuro) |
 
-Comece pelo índice.
+---
+
+## Como funciona (plan spec)
+
+| Arquivo | Responde | Quando é escrito |
+|---|---|---|
+| `spec.md` | **o quê e por quê**: problema, resultado, escopo, requisitos, critérios de aceite | antes de aprovar |
+| `plan.md` | **como**: fronteiras, dados, contrato, sequência, testes, riscos | ao iniciar a spec |
+| `tasks.md` | **execução**: checklist pequeno e verificável | ao iniciar a spec |
+
+Ciclo: `backlog` → `draft` → `approved` → `in-progress` → `done`.
+
+Regras:
+
+1. Nada de código antes de a `spec.md` estar **approved**.
+2. `spec.md` não escolhe biblioteca; isso é `plan.md` + `docs/decisions.md`.
+3. Contrato (`contracts/`) muda antes da implementação e é aprovado pelos dois devs.
+4. Uma spec por PR/entrega; `tasks.md` é atualizado durante o trabalho.
+5. Decisão transversal nova → `docs/decisions.md` (ADR), não espalhada em specs.
+6. Documento substituído: remova; o histórico fica no git.
+
+Template mínimo de `spec.md`:
+
+```md
+# NNN — Nome
+> Status · Marco · Dono · Depende de
+
+## Problema
+## Resultado esperado
+## Escopo (dentro / fora)
+## Requisitos (RF / RNF)
+## Critérios de aceite
+## Contrato (resumo)
+## Riscos
+## Aberto
+```
+
+---
+
+## Marcos
+
+| Marco | Entrega |
+|---|---|
+| **M0** | fundação: contrato v0, workspace, CI, ambiente |
+| **M1** | transmissão 1:1 (1 publica, 1 assiste) |
+| **M2** | 1:N + voz + simulcast + QoE |
+| **M3** | comunidade: canais, mensagens, DMs, presença |
+| **M4** | beta fechado Windows: identidade, comunidade, chat, voz, vídeo, tela e desktop |
+| **M5** | motor nativo Windows: jogo com 1 clique, 1440p60 |
+| **M6** | mobile (Android → iOS), push (E5) |
+| **M7** | Linux |
+| **M8** | macOS |
+| **M9** | escala: multi-nó, cascade, LL-HLS, gravação |
+
+Plataformas: **Windows → mobile → Linux → macOS**.
+
+---
+
+## Estrutura do repositório
+
+```text
+crates/            # backend: domain, protocol, store, cache, auth, sfu, gateway, ...
+apps/drocsid-server/
+migrations/        # SeaORM Migrator (schema em Rust)
+contracts/         # gerado e commitado (OpenAPI + schemas WS + fixtures)
+client/            # workspace próprio: desktop (Tauri), mobile (RN), crates nativos
+packages/          # TS compartilhado: core, contracts, client, media-web, ...
+tools/dev-server/  # mock do contrato
+web/harness/       # teste do backend sem o app
+specs/             # uma pasta por funcionalidade
+docs/              # contract.md, decisions.md, glossary.md, data-model.md
+```
+
+---
+
+## Referência
+
+- [Decisões (ADR)](./docs/decisions.md) — o que não se reabre sem pedido.
+- [Glossário](./docs/glossary.md) — SFU, ICE, simulcast, QoE, gateway…
+- [Contrato](./docs/contract.md) — REST, gateway, sala, erros e auth.
+- [Modelo de dados](./docs/data-model.md) — schemas, tabelas, RLS e grants.

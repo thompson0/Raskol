@@ -4,12 +4,13 @@ Plataforma de comunicação em tempo real para gamers (comunidades, chat, voz, v
 
 ## Documentação (fonte da verdade)
 
-@docs/ARCHITECTURE.md
-@docs/FEATURES.md
+@README.md
+@docs/decisions.md
 
-- `docs/ARCHITECTURE.md` é a arquitetura unificada (frontend + backend). Em caso de conflito, ela prevalece sobre `01-arquitetura.md`, `ARCHITECTURE-frontend.md` e os demais documentos de origem.
-- `docs/FEATURES.md` unificado ainda não existe; até lá, as fontes são `FEATURES-frontend.md` e `03-features.md`.
-- `docs/STACK.md` unificado ainda não existe. A stack do backend está em `02-stack.md`; a do frontend está pendente. Não escolha bibliotecas por conta própria: proponha alternativas com prós e contras e espere a decisão.
+- Uma spec por feature em `specs/<nome>/`: `spec.md` (o quê/por quê), `plan.md` (como) e `tasks.md` (execução).
+- Índice e status em `README.md`; decisões transversais em `docs/decisions.md`; vocabulário em `docs/glossary.md`.
+- Não escolha bibliotecas por conta própria: proponha alternativas com prós e contras e espere a decisão.
+- `AGENTS.md` rege o backend; este arquivo rege o frontend.
 
 ## Decisões já validadas (ARCHITECTURE.md §3)
 
