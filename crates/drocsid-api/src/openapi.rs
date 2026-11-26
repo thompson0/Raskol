@@ -1,6 +1,9 @@
 use drocsid_protocol::{
-    DependencyCheckStatus, ErrorCode, HealthResponse, ProblemDetails, ReadyChecks, ReadyResponse,
-    VersionResponse,
+    AuthSession, DependencyCheckStatus, ErrorCode, GuestRequest, HealthResponse, LoginRequest,
+    LogoutRequest, PasswordResetConfirmRequest, PasswordResetRequest, ProblemDetails, ReadyChecks,
+    ReadyResponse, RefreshRequest, RegisterRequest, RegisterResponse, Relationship,
+    RelationshipAction, RelationshipKind, RelationshipList, RelationshipUpdateRequest, SelfUser,
+    TokenPair, UpdateProfileRequest, UserProfile, VerifyEmailRequest, VersionResponse,
 };
 use utoipa::OpenApi;
 
@@ -29,6 +32,25 @@ use crate::routes;
             VersionResponse,
             ErrorCode,
             ProblemDetails,
+            RegisterRequest,
+            RegisterResponse,
+            LoginRequest,
+            GuestRequest,
+            RefreshRequest,
+            LogoutRequest,
+            VerifyEmailRequest,
+            PasswordResetRequest,
+            PasswordResetConfirmRequest,
+            TokenPair,
+            AuthSession,
+            SelfUser,
+            UserProfile,
+            UpdateProfileRequest,
+            RelationshipKind,
+            RelationshipAction,
+            RelationshipUpdateRequest,
+            Relationship,
+            RelationshipList,
         )
     ),
     tags(

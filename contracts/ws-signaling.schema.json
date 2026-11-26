@@ -29,6 +29,8 @@
       "type": "string",
       "enum": [
         "unauthorized",
+        "invalid_credentials",
+        "email_not_verified",
         "missing_permission",
         "not_found",
         "conflict",

@@ -5,10 +5,10 @@
 
 ## Contrato
 
-- [ ] DTOs de auth, perfil e relações em `drocsid-protocol`
-- [ ] OpenAPI + schemas WS + tipos TS gerados
-- [ ] Fixtures: `session.ready`, `presence.updated`, `relationship.*`
-- [ ] Códigos de erro: `invalid_credentials`, `email_not_verified`, `rate_limited`
+- [x] DTOs de auth, perfil e relações em `drocsid-protocol`
+- [x] OpenAPI + schemas WS + tipos TS gerados
+- [~] Fixtures: `session.ready`, `presence.updated`, `relationship.*` (falta `relationship.*`)
+- [x] Códigos de erro: `invalid_credentials`, `email_not_verified`, `rate_limited`
 
 ## Auth
 
