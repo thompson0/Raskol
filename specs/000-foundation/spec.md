@@ -53,7 +53,7 @@ v0 publicado. O frontend consegue trabalhar contra o mock sem esperar o backend.
 - [ ] `docker compose up` deixa os quatro serviços `healthy`.
 - [ ] `/healthz`, `/readyz`, `/metrics`, `/version` e `/openapi.json` respondem.
 - [ ] Config inválida (ex.: `public_ip` loopback em produção) aborta o boot.
-- [ ] `tools/dev-server` responde às rotas do contrato e ao `session.auth`.
+- [x] `tools/dev-server` responde às rotas do contrato e ao `session.ready`.
 - [ ] Log JSON com `trace_id`; span de request no REST e no WS.
 - [ ] README + specs + decisions atualizados.
 
@@ -62,7 +62,7 @@ v0 publicado. O frontend consegue trabalhar contra o mock sem esperar o backend.
 | Item | Conteúdo |
 |---|---|
 | REST | `/healthz`, `/readyz`, `/metrics`, `/version`, `/openapi.json` |
-| WS | envelope `{v,id,type,ts,data}` + `session.auth` (mock) |
+| WS | envelope `{v,id,type,ts,data}` + `session.ready` (mock) |
 | Artefatos | `contracts/openapi.json`, `ws-gateway.schema.json`, `ws-signaling.schema.json`, `fixtures/` |
 | Dados | migrações vazias (schema real começa em `001-identity`) |
 

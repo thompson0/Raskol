@@ -184,3 +184,4 @@ Não criar pasta chamada `AGENTS.md` nem `CLAUDE.md`: são arquivos reservados.
 | 2026-11-19 | Documentação inicial do backend (arquitetura, stack, features, dados, EC2). |
 | 2026-11-19 | Consolidação em `FEATURES`/`BACKEND`/`STACK` (depois arquivados). |
 | 2026-11-19 | Conversão para **plan spec**: 13 specs, `docs/decisions.md`, `docs/glossary.md`, `docs/data-model.md`. Spec ativa: 000-foundation. Sem código. |
+| 2026-11-26 | M0 implementado: workspace Rust (edition 2024), `drocsid-protocol` + `contracts/` gerados, servidor com health/ready/metrics/version/OpenAPI, config tipada, obs, migração SeaORM com schemas/funções/RLS, compose, `tools/dev-server` e `web/harness`, CI completo. |
