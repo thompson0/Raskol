@@ -12,12 +12,12 @@
 
 ## Auth
 
-- [ ] Argon2id (parâmetros OWASP) + salt
+- [x] Argon2id (parâmetros OWASP) + salt
 - [ ] Registro com `handle` único e normalizado
 - [ ] Login e `invalid_credentials` genérico
 - [ ] Guest (`device_id`) com escopo de sala
-- [ ] Access JWT Ed25519 (10 min) + `kid`
-- [ ] Refresh opaco rotativo + família + revogação
+- [x] Access JWT Ed25519 (10 min) + `kid`
+- [~] Refresh opaco rotativo + família + revogação (geração/hash prontos; rotação e família pendentes)
 - [ ] Logout e denylist `revoked:{jti}`
 - [ ] Verificação de e-mail (token 24 h, uso único)
 - [ ] Reset de senha (token 1 h, uso único)
