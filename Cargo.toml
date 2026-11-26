@@ -1,0 +1,74 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/drocsid-protocol",
+    "crates/drocsid-domain",
+    "crates/drocsid-config",
+    "crates/drocsid-store",
+    "crates/drocsid-cache",
+    "crates/drocsid-auth",
+    "crates/drocsid-obs",
+    "crates/drocsid-rtc",
+    "crates/drocsid-sfu",
+    "crates/drocsid-signaling",
+    "crates/drocsid-gateway",
+    "crates/drocsid-api",
+    "crates/drocsid-testkit",
+    "apps/drocsid-server",
+    "tools/dev-server",
+    "migrations",
+    "xtask",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "AGPL-3.0-or-later"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+
+[workspace.dependencies]
+drocsid-protocol = { path = "crates/drocsid-protocol", version = "0.1.0" }
+drocsid-domain = { path = "crates/drocsid-domain", version = "0.1.0" }
+drocsid-config = { path = "crates/drocsid-config", version = "0.1.0" }
+drocsid-store = { path = "crates/drocsid-store", version = "0.1.0" }
+drocsid-cache = { path = "crates/drocsid-cache", version = "0.1.0" }
+drocsid-obs = { path = "crates/drocsid-obs", version = "0.1.0" }
+drocsid-rtc = { path = "crates/drocsid-rtc", version = "0.1.0" }
+drocsid-api = { path = "crates/drocsid-api", version = "0.1.0" }
+
+anyhow = "1"
+async-trait = "0.1"
+axum = { version = "0.8", features = ["macros"] }
+figment = { version = "0.10", features = ["env", "toml"] }
+http = "1"
+metrics = "0.24"
+metrics-exporter-prometheus = "0.18"
+opentelemetry = "0.33"
+opentelemetry-otlp = "0.33"
+opentelemetry_sdk = "0.33"
+redis = { version = "1.8", features = ["tokio-comp", "connection-manager"] }
+schemars = { version = "1.2", features = ["uuid1"] }
+sea-orm = { version = "2.0.4", features = ["sqlx-postgres", "runtime-tokio-rustls", "macros", "with-uuid", "with-chrono", "with-json"] }
+sea-orm-migration = { version = "2.0.4", features = ["sqlx-postgres", "runtime-tokio-rustls", "with-uuid"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+str0m = "=0.26.0"
+thiserror = "2"
+tokio = { version = "1", features = ["full"] }
+tower = { version = "0.5", features = ["util"] }
+tower-http = { version = "0.7", features = ["trace", "request-id", "cors"] }
+tracing = "0.1"
+tracing-opentelemetry = "0.34"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json", "fmt"] }
+ts-rs = { version = "12.0", features = ["uuid-impl", "serde-json-impl"] }
+url = "2"
+utoipa = { version = "6.0", features = ["axum_extras", "uuid"] }
+uuid = { version = "1", features = ["v7", "serde"] }
