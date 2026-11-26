@@ -6,7 +6,8 @@ export
 endif
 
 up:
-	docker compose up -d --wait
+	docker compose up -d --wait postgres redis minio coturn
+	docker compose run --rm minio-init
 
 down:
 	docker compose down
