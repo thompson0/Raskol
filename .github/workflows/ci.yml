@@ -1,0 +1,122 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  rust:
+    name: Rust (fmt, clippy, nextest, contracts)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@v2
+
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: nextest
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Unit & integration tests
+        run: cargo nextest run --workspace
+
+      - name: Verify generated contracts match committed files
+        run: cargo run -p xtask -- check-contracts
+
+  contracts-ts:
+    name: Contracts (TypeScript)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/contracts
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: packages/contracts/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Typecheck generated bindings
+        run: npm run typecheck
+
+  secrets:
+    name: Secret Scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  deny:
+    name: Cargo Deny
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          command: check
+
+  migrations-and-rls:
+    name: Migrations & RLS
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: drocsid_migrator
+          POSTGRES_PASSWORD: drocsid_ci_password
+          POSTGRES_DB: drocsid
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U drocsid_migrator -d drocsid"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+    env:
+      DATABASE_URL: postgres://drocsid_migrator:drocsid_ci_password@127.0.0.1:5432/drocsid
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Run migrations
+        run: cargo run -p drocsid-migration -- up
+      - name: Verify RLS is enabled on product tables
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "
+            SELECT schemaname, tablename, rowsecurity
+            FROM pg_tables
+            WHERE schemaname IN ('app','auth','media','audit')
+              AND rowsecurity = false;
+          "
+
+  compose-smoke:
+    name: Docker Compose Smoke
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Boot infrastructure services
+        run: docker compose up -d --wait
+      - name: Check service status
+        run: docker compose ps
+      - name: Tear down
+        if: always()
+        run: docker compose down -v
