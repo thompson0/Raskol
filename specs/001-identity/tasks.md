@@ -41,10 +41,10 @@
 
 ## RLS e dados
 
-- [ ] Policies de `users`, `identities`, `auth_tokens`, `relationships`
-- [ ] `drocsid_auth` vs `drocsid_app`
-- [ ] Matriz de teste: anônimo, outro usuário, dono
-- [ ] Migração SeaORM + SQL de RLS embutido
+- [x] Policies de `users`, `identities`, `auth_tokens`, `relationships`
+- [x] `drocsid_auth` vs `drocsid_app`
+- [~] Matriz de teste: anônimo, outro usuário, dono (validada manualmente; falta teste automatizado)
+- [x] Migração SeaORM + SQL de RLS embutido
 
 ## E-mail
 

@@ -4,6 +4,7 @@ pub use sea_orm_migration::prelude::*;
 
 mod m20261126_000001_bootstrap;
 mod m20261126_000002_local_role_passwords;
+mod m20261126_000003_identity;
 
 /// Workspace database migrator.
 pub struct Migrator;
@@ -14,6 +15,7 @@ impl MigratorTrait for Migrator {
         vec![
             Box::new(m20261126_000001_bootstrap::Migration),
             Box::new(m20261126_000002_local_role_passwords::Migration),
+            Box::new(m20261126_000003_identity::Migration),
         ]
     }
 }
