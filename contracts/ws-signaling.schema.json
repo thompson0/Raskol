@@ -1,0 +1,269 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SignalingWsSchema",
+  "description": "Root schema container exported to `contracts/ws-signaling.schema.json`.",
+  "type": "object",
+  "properties": {
+    "client": {
+      "$ref": "#/$defs/SignalingClientMessage"
+    },
+    "envelope": {
+      "$ref": "#/$defs/WsEnvelope"
+    },
+    "server": {
+      "$ref": "#/$defs/SignalingServerMessage"
+    }
+  },
+  "required": [
+    "envelope",
+    "client",
+    "server"
+  ],
+  "$defs": {
+    "EmptyData": {
+      "description": "Empty payload for control messages such as `ping` and `pong`.",
+      "type": "object"
+    },
+    "ErrorCode": {
+      "description": "Canonical error codes shared across REST (`problem+json`) and WebSocket (`error`).",
+      "type": "string",
+      "enum": [
+        "unauthorized",
+        "missing_permission",
+        "not_found",
+        "conflict",
+        "offer_in_flight",
+        "room_full",
+        "rate_limited",
+        "payload_too_large",
+        "unsupported_codec",
+        "session_expired",
+        "revoked",
+        "internal"
+      ]
+    },
+    "IceCandidateData": {
+      "description": "ICE candidate exchange payload.",
+      "type": "object",
+      "properties": {
+        "candidate": {
+          "type": "string"
+        },
+        "pc": {
+          "$ref": "#/$defs/IcePeerConnection"
+        }
+      },
+      "required": [
+        "pc",
+        "candidate"
+      ]
+    },
+    "IcePeerConnection": {
+      "description": "Target WebRTC peer connection in the dual-PC signaling model.",
+      "type": "string",
+      "enum": [
+        "pub",
+        "sub"
+      ]
+    },
+    "RoomSessionReadyData": {
+      "description": "Initial room signaling snapshot sent on connection.",
+      "type": "object",
+      "properties": {
+        "participant_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "room_id": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "required": [
+        "participant_id",
+        "room_id"
+      ]
+    },
+    "SignalingClientMessage": {
+      "description": "Client-to-server room signaling message variants.",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "data": {
+              "$ref": "#/$defs/IceCandidateData"
+            },
+            "type": {
+              "type": "string",
+              "const": "ice.candidate"
+            }
+          },
+          "required": [
+            "type",
+            "data"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "data": {
+              "$ref": "#/$defs/EmptyData"
+            },
+            "type": {
+              "type": "string",
+              "const": "ping"
+            }
+          },
+          "required": [
+            "type",
+            "data"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "data": {
+              "$ref": "#/$defs/EmptyData"
+            },
+            "type": {
+              "type": "string",
+              "const": "leave"
+            }
+          },
+          "required": [
+            "type",
+            "data"
+          ]
+        }
+      ]
+    },
+    "SignalingServerMessage": {
+      "description": "Server-to-client room signaling message variants.",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "data": {
+              "$ref": "#/$defs/RoomSessionReadyData"
+            },
+            "type": {
+              "type": "string",
+              "const": "session.ready"
+            }
+          },
+          "required": [
+            "type",
+            "data"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "data": {
+              "$ref": "#/$defs/IceCandidateData"
+            },
+            "type": {
+              "type": "string",
+              "const": "ice.candidate"
+            }
+          },
+          "required": [
+            "type",
+            "data"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "data": {
+              "$ref": "#/$defs/WsErrorData"
+            },
+            "type": {
+              "type": "string",
+              "const": "error"
+            }
+          },
+          "required": [
+            "type",
+            "data"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "data": {
+              "$ref": "#/$defs/EmptyData"
+            },
+            "type": {
+              "type": "string",
+              "const": "pong"
+            }
+          },
+          "required": [
+            "type",
+            "data"
+          ]
+        }
+      ]
+    },
+    "WsEnvelope": {
+      "description": "Standard WebSocket wire envelope (`{v, id, type, ts, data}`).",
+      "type": "object",
+      "properties": {
+        "data": true,
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "ts": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "type": {
+          "type": "string"
+        },
+        "v": {
+          "type": "integer",
+          "format": "uint16",
+          "maximum": 65535,
+          "minimum": 0
+        }
+      },
+      "required": [
+        "v",
+        "id",
+        "type",
+        "ts",
+        "data"
+      ]
+    },
+    "WsErrorData": {
+      "description": "WebSocket `error` message `data` payload.",
+      "type": "object",
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/ErrorCode"
+        },
+        "message": {
+          "type": "string"
+        },
+        "retry_after_ms": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 0
+        },
+        "retryable": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "code",
+        "message",
+        "retryable"
+      ]
+    }
+  }
+}

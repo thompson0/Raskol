@@ -1,0 +1,235 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Drocsid API",
+    "description": "Real-time communication platform backend API (v1).",
+    "license": {
+      "name": "AGPL-3.0-or-later"
+    },
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/healthz": {
+      "get": {
+        "tags": [
+          "infra"
+        ],
+        "summary": "Liveness probe (`GET /healthz`).",
+        "operationId": "healthz",
+        "responses": {
+          "200": {
+            "description": "Server process is alive",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/readyz": {
+      "get": {
+        "tags": [
+          "infra"
+        ],
+        "summary": "Readiness probe checking PostgreSQL and Redis connectivity (`GET /readyz`).",
+        "operationId": "readyz",
+        "responses": {
+          "200": {
+            "description": "All configured dependencies are ready",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadyResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "One or more dependencies are unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadyResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/version": {
+      "get": {
+        "tags": [
+          "infra"
+        ],
+        "summary": "Build and protocol version endpoint (`GET /version`).",
+        "operationId": "version",
+        "responses": {
+          "200": {
+            "description": "Service version metadata",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "DependencyCheckStatus": {
+        "type": "string",
+        "description": "Health status of an individual backing dependency.",
+        "enum": [
+          "ok",
+          "unavailable",
+          "not_configured"
+        ]
+      },
+      "ErrorCode": {
+        "type": "string",
+        "description": "Canonical error codes shared across REST (`problem+json`) and WebSocket (`error`).",
+        "enum": [
+          "unauthorized",
+          "missing_permission",
+          "not_found",
+          "conflict",
+          "offer_in_flight",
+          "room_full",
+          "rate_limited",
+          "payload_too_large",
+          "unsupported_codec",
+          "session_expired",
+          "revoked",
+          "internal"
+        ]
+      },
+      "HealthResponse": {
+        "type": "object",
+        "description": "Liveness check response (`GET /healthz`).",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "type": "string"
+          }
+        }
+      },
+      "ProblemDetails": {
+        "type": "object",
+        "description": "RFC 9457 / `application/problem+json` error response payload.",
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail",
+          "trace_id",
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/ErrorCode"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "retry_after_ms": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "minimum": 0
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "title": {
+            "type": "string"
+          },
+          "trace_id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          }
+        }
+      },
+      "ReadyChecks": {
+        "type": "object",
+        "description": "Breakdown of readiness checks (`GET /readyz`).",
+        "required": [
+          "postgres",
+          "redis"
+        ],
+        "properties": {
+          "postgres": {
+            "$ref": "#/components/schemas/DependencyCheckStatus"
+          },
+          "redis": {
+            "$ref": "#/components/schemas/DependencyCheckStatus"
+          }
+        }
+      },
+      "ReadyResponse": {
+        "type": "object",
+        "description": "Readiness check response (`GET /readyz`).",
+        "required": [
+          "status",
+          "checks"
+        ],
+        "properties": {
+          "checks": {
+            "$ref": "#/components/schemas/ReadyChecks"
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      },
+      "VersionResponse": {
+        "type": "object",
+        "description": "Build and protocol version metadata (`GET /version`).",
+        "required": [
+          "name",
+          "version",
+          "git_sha",
+          "protocol_version"
+        ],
+        "properties": {
+          "git_sha": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "protocol_version": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "version": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "infra",
+      "description": "Liveness, readiness, version, and metrics endpoints"
+    }
+  ]
+}

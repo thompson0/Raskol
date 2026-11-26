@@ -1,0 +1,11 @@
+{
+  "v": 1,
+  "id": "01933f00-0000-7000-8000-000000000003",
+  "type": "presence.updated",
+  "ts": 1763500000000,
+  "data": {
+    "user_id": "01933f00-0000-7000-8000-000000000010",
+    "status": "online",
+    "activity": "Playing Counter-Strike 2"
+  }
+}
