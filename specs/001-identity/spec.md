@@ -1,6 +1,6 @@
 # 001 — Identity
 
-> **Status:** draft · **Marco:** M1 (auth) / M3 (social) · **Dono:** ambos · **Depende de:** [000](../000-foundation/spec.md) · **Habilita:** todas
+> **Status:** approved · **Marco:** M1 (auth) / M3 (social) · **Dono:** ambos · **Depende de:** [000](../000-foundation/spec.md) · **Habilita:** todas
 
 ## Problema
 

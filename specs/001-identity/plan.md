@@ -1,6 +1,6 @@
 # 001 — Plano técnico
 
-> Spec: [spec.md](./spec.md) · **Status:** draft · **Última atualização:** 2026-11-19
+> Spec: [spec.md](./spec.md) · **Status:** approved · **Última atualização:** 2026-11-26
 
 ## 1. Abordagem
 
