@@ -1,11 +1,12 @@
 //! PostgreSQL persistence layer via SeaORM and per-transaction RLS session binding.
 
 pub mod entities;
+pub mod repositories;
 pub mod session;
 
 use std::time::Duration;
 
-use sea_orm::{ConnectOptions, ConnectionTrait, Database, DbBackend, Statement};
+use sea_orm::{ConnectOptions, ConnectionTrait, Database, DbBackend, Statement, TransactionTrait};
 pub use sea_orm::{DatabaseConnection, DbErr};
 use thiserror::Error;
 
@@ -14,6 +15,9 @@ use thiserror::Error;
 pub enum StoreError {
     #[error("database error: {0}")]
     Db(#[from] DbErr),
+
+    #[error("invalid stored value: {0}")]
+    InvalidValue(String),
 }
 
 /// Opens a SeaORM PostgreSQL connection pool with conservative timeouts.
@@ -41,4 +45,15 @@ pub async fn health_check(db: &DatabaseConnection) -> Result<(), StoreError> {
     ))
     .await?;
     Ok(())
+}
+
+/// Starts a transaction bound to `user_id` and `request_id` for RLS-scoped queries.
+pub async fn transaction_for_user(
+    db: &DatabaseConnection,
+    user_id: uuid::Uuid,
+    request_id: &str,
+) -> Result<sea_orm::DatabaseTransaction, StoreError> {
+    let tx = db.begin().await?;
+    session::bind_session(&tx, user_id, request_id).await?;
+    Ok(tx)
 }

@@ -49,6 +49,7 @@ argon2 = "0.6"
 async-trait = "0.1"
 axum = { version = "0.8", features = ["macros"] }
 base64 = "0.23"
+chrono = "0.4"
 figment = { version = "0.10", features = ["env", "toml"] }
 http = "1"
 jsonwebtoken = { version = "12", features = ["rust_crypto"] }
