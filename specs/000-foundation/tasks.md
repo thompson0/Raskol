@@ -5,48 +5,52 @@
 
 ## Workspace
 
-- [ ] `rust-toolchain.toml` (stable + rustfmt/clippy)
-- [ ] `Cargo.toml` do workspace, edition 2024, lints (`unsafe_code`, `unwrap_used`)
-- [ ] Criar os crates vazios compilando
-- [ ] `cargo fmt` + `clippy -D warnings` verdes
+- [x] `rust-toolchain.toml` (stable + rustfmt/clippy)
+- [x] `Cargo.toml` do workspace, edition 2024, lints (`unsafe_code`, `unwrap_used`)
+- [x] Criar os crates vazios compilando
+- [x] `cargo fmt` + `clippy -D warnings` verdes
 
 ## Contrato
 
-- [ ] `drocsid-protocol`: envelope, `problem+json`, `session.ready`, `error`
-- [ ] Derivações `serde` + `utoipa` + `schemars` + `ts-rs`
-- [ ] `xtask gen-contracts` gerando `contracts/`
-- [ ] `packages/contracts` compilando
-- [ ] Fixtures iniciais em `contracts/fixtures/`
-- [ ] Job de CI comparando gerado vs commitado
+- [x] `drocsid-protocol`: envelope, `problem+json`, `session.ready`, `error`
+- [x] Derivações `serde` + `utoipa` + `schemars` + `ts-rs`
+- [x] `xtask gen-contracts` gerando `contracts/`
+- [x] `packages/contracts` compilando (`npm run typecheck`)
+- [x] Fixtures iniciais em `contracts/fixtures/`
+- [x] Job de CI comparando gerado vs commitado
 - [x] `docs/contract.md` v1 e `docs/data-model.md` revisados
 
 ## Servidor
 
-- [ ] `drocsid-config` com validação no boot
-- [ ] `drocsid-obs`: tracing JSON + métricas
-- [ ] `apps/drocsid-server` com `/healthz`, `/readyz`, `/metrics`, `/version`
-- [ ] `/openapi.json` servido
-- [ ] SeaORM: entidades geradas + `session::bind` (RLS)
-- [ ] Teste de fumaça do servidor
+- [x] `drocsid-config` com validação no boot
+- [x] `drocsid-obs`: tracing JSON + métricas
+- [x] `apps/drocsid-server` com `/healthz`, `/readyz`, `/metrics`, `/version`
+- [x] `/openapi.json` servido
+- [x] SeaORM: `session::bind` (RLS) + helpers de teste
+- [x] Teste de fumaça do servidor
 
 ## Infra
 
-- [ ] `docker-compose.yml`: Postgres, Redis, MinIO, coturn
-- [ ] Healthchecks e volumes
-- [ ] SeaORM Migrator: schema em Rust + `sea-orm-cli migrate up` funcionando
-- [ ] RLS/funções no SQL embutido da migração
-- [ ] `justfile`/`Makefile` com `up`, `down`, `migrate`, `test`
-- [ ] `.env.example` sem segredos
+- [x] `docker-compose.yml`: Postgres, Redis, MinIO, coturn
+- [x] Healthchecks e volumes
+- [x] SeaORM Migrator: schema em Rust + `sea-orm-cli migrate up` funcionando
+- [x] RLS/funções no SQL embutido da migração
+- [x] `justfile`/`Makefile` com `up`, `down`, `migrate`, `test`
+- [x] `.env.example` sem segredos
 
 ## Frontend (mock)
 
-- [ ] `tools/dev-server` com REST + gateway WS mínimos
-- [ ] `packages/contracts` consumindo os tipos gerados
-- [ ] `web/harness` conectando no mock
+- [x] `tools/dev-server` com REST + gateway WS mínimos
+- [x] `packages/contracts` consumindo os tipos gerados
+- [x] `web/harness` conectando no mock
 
 ## Verificação
 
-- [ ] CI: fmt, clippy, nextest, deny, migrações + RLS, contrato
-- [ ] `docker compose up` healthy em ≤ 60 s (medido)
-- [ ] README e decisions atualizados
-- [ ] Nenhum segredo no histórico do PR
+- [x] CI: fmt, clippy, nextest, deny, drift de contrato e gitleaks; typecheck TS fica no front e migrations/compose na action de deploy
+- [x] `docker compose up` healthy em ≤ 60 s (medido: 9,1 s com Postgres, Redis, MinIO e coturn)
+- [x] README e decisions atualizados
+- [x] Nenhum segredo no histórico do PR
+
+## Movido para 001-identity
+
+- [ ] Entidades SeaORM geradas (`src/entities/`) — dependem do schema real de identidade

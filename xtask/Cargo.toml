@@ -1,0 +1,18 @@
+[package]
+name = "xtask"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+anyhow.workspace = true
+drocsid-api.workspace = true
+drocsid-protocol.workspace = true
+schemars.workspace = true
+serde_json.workspace = true
+ts-rs.workspace = true
+utoipa.workspace = true
+uuid.workspace = true

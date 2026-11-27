@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Drocsid — harness do contrato</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header>
+      <div>
+        <h1>Drocsid <span>harness</span></h1>
+        <p>Teste do contrato contra o mock local. Nenhum dado real.</p>
+      </div>
+      <div class="gateway-status" id="ws-status" data-state="offline">
+        <span class="dot"></span>
+        <span id="ws-status-label">gateway offline</span>
+      </div>
+    </header>
+
+    <main>
+      <section>
+        <h2>REST</h2>
+        <div class="grid" id="rest-cards">
+          <article class="card" data-endpoint="/healthz">
+            <h3>GET /healthz</h3>
+            <p class="state">carregando…</p>
+            <pre></pre>
+          </article>
+          <article class="card" data-endpoint="/readyz">
+            <h3>GET /readyz</h3>
+            <p class="state">carregando…</p>
+            <pre></pre>
+          </article>
+          <article class="card" data-endpoint="/version">
+            <h3>GET /version</h3>
+            <p class="state">carregando…</p>
+            <pre></pre>
+          </article>
+          <article class="card" data-endpoint="/v1/users/@me">
+            <h3>GET /v1/users/@me</h3>
+            <p class="state">carregando…</p>
+            <pre></pre>
+          </article>
+          <article class="card" data-endpoint="/v1/ice">
+            <h3>GET /v1/ice</h3>
+            <p class="state">carregando…</p>
+            <pre></pre>
+          </article>
+          <article class="card" data-endpoint="/openapi.json">
+            <h3>GET /openapi.json</h3>
+            <p class="state">carregando…</p>
+            <pre></pre>
+          </article>
+        </div>
+      </section>
+
+      <section>
+        <h2>Gateway <code>/v1/gateway</code></h2>
+        <div class="actions">
+          <button id="send-ping" disabled>Enviar ping</button>
+          <button id="send-chat" disabled>Enviar chat.send</button>
+          <button id="reconnect">Reconectar</button>
+        </div>
+        <ol class="log" id="ws-log" aria-live="polite"></ol>
+      </section>
+    </main>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

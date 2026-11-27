@@ -1,0 +1,16 @@
+[package]
+name = "drocsid-protocol"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+schemars.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+ts-rs.workspace = true
+utoipa.workspace = true
+uuid.workspace = true

@@ -1,0 +1,331 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "GatewayWsSchema",
+  "description": "Root schema container exported to `contracts/ws-gateway.schema.json`.",
+  "type": "object",
+  "properties": {
+    "client": {
+      "$ref": "#/$defs/GatewayClientMessage"
+    },
+    "envelope": {
+      "$ref": "#/$defs/WsEnvelope"
+    },
+    "server": {
+      "$ref": "#/$defs/GatewayServerMessage"
+    }
+  },
+  "required": [
+    "envelope",
+    "client",
+    "server"
+  ],
+  "$defs": {
+    "ChatSendData": {
+      "description": "Payload for client `chat.send` command.",
+      "type": "object",
+      "properties": {
+        "attachment_ids": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "content": {
+          "type": "string"
+        },
+        "conversation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "nonce": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "reply_to_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
+        }
+      },
+      "required": [
+        "conversation_id",
+        "nonce",
+        "content"
+      ]
+    },
+    "EmptyData": {
+      "description": "Empty payload for control messages such as `ping` and `pong`.",
+      "type": "object"
+    },
+    "ErrorCode": {
+      "description": "Canonical error codes shared across REST (`problem+json`) and WebSocket (`error`).",
+      "type": "string",
+      "enum": [
+        "unauthorized",
+        "missing_permission",
+        "not_found",
+        "conflict",
+        "offer_in_flight",
+        "room_full",
+        "rate_limited",
+        "payload_too_large",
+        "unsupported_codec",
+        "session_expired",
+        "revoked",
+        "internal"
+      ]
+    },
+    "GatewayClientMessage": {
+      "description": "Client-to-server gateway message variants.",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "data": {
+              "$ref": "#/$defs/ChatSendData"
+            },
+            "type": {
+              "type": "string",
+              "const": "chat.send"
+            }
+          },
+          "required": [
+            "type",
+            "data"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "data": {
+              "$ref": "#/$defs/EmptyData"
+            },
+            "type": {
+              "type": "string",
+              "const": "ping"
+            }
+          },
+          "required": [
+            "type",
+            "data"
+          ]
+        }
+      ]
+    },
+    "GatewayServerMessage": {
+      "description": "Server-to-client gateway message variants.",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "data": {
+              "$ref": "#/$defs/SessionReadyData"
+            },
+            "type": {
+              "type": "string",
+              "const": "session.ready"
+            }
+          },
+          "required": [
+            "type",
+            "data"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "data": {
+              "$ref": "#/$defs/PresenceUpdatedData"
+            },
+            "type": {
+              "type": "string",
+              "const": "presence.updated"
+            }
+          },
+          "required": [
+            "type",
+            "data"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "data": {
+              "$ref": "#/$defs/WsErrorData"
+            },
+            "type": {
+              "type": "string",
+              "const": "error"
+            }
+          },
+          "required": [
+            "type",
+            "data"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "data": {
+              "$ref": "#/$defs/EmptyData"
+            },
+            "type": {
+              "type": "string",
+              "const": "pong"
+            }
+          },
+          "required": [
+            "type",
+            "data"
+          ]
+        }
+      ]
+    },
+    "PresenceStatus": {
+      "description": "User presence status.",
+      "type": "string",
+      "enum": [
+        "online",
+        "idle",
+        "dnd",
+        "invisible"
+      ]
+    },
+    "PresenceUpdatedData": {
+      "description": "Payload for server `presence.updated` event.",
+      "type": "object",
+      "properties": {
+        "activity": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "status": {
+          "$ref": "#/$defs/PresenceStatus"
+        },
+        "user_id": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "required": [
+        "user_id",
+        "status"
+      ]
+    },
+    "SessionReadyData": {
+      "description": "Initial gateway snapshot sent immediately after authenticated connection.",
+      "type": "object",
+      "properties": {
+        "session_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "user": {
+          "$ref": "#/$defs/UserSummary"
+        }
+      },
+      "required": [
+        "session_id",
+        "user"
+      ]
+    },
+    "UserSummary": {
+      "description": "Compact user representation included in gateway snapshots.",
+      "type": "object",
+      "properties": {
+        "avatar_url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "display_name": {
+          "type": "string"
+        },
+        "handle": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "is_guest": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "handle",
+        "display_name",
+        "is_guest"
+      ]
+    },
+    "WsEnvelope": {
+      "description": "Standard WebSocket wire envelope (`{v, id, type, ts, data}`).",
+      "type": "object",
+      "properties": {
+        "data": true,
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "ts": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "type": {
+          "type": "string"
+        },
+        "v": {
+          "type": "integer",
+          "format": "uint16",
+          "maximum": 65535,
+          "minimum": 0
+        }
+      },
+      "required": [
+        "v",
+        "id",
+        "type",
+        "ts",
+        "data"
+      ]
+    },
+    "WsErrorData": {
+      "description": "WebSocket `error` message `data` payload.",
+      "type": "object",
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/ErrorCode"
+        },
+        "message": {
+          "type": "string"
+        },
+        "retry_after_ms": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 0
+        },
+        "retryable": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "code",
+        "message",
+        "retryable"
+      ]
+    }
+  }
+}

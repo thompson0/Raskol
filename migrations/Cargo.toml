@@ -1,0 +1,21 @@
+[package]
+name = "drocsid-migration"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+name = "drocsid_migration"
+path = "src/lib.rs"
+
+[[bin]]
+name = "drocsid-migration"
+path = "src/main.rs"
+
+[dependencies]
+async-trait.workspace = true
+sea-orm-migration.workspace = true
+tokio.workspace = true
