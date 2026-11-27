@@ -47,7 +47,7 @@
 ## Verificação
 
 - [x] CI: fmt, clippy, nextest, deny, migrações + RLS, contrato, gitleaks
-- [x] `docker compose up` healthy em ≤ 60 s (medido: 24,6 s com Postgres, Redis e coturn; MinIO não foi puxado neste ambiente por bloqueio do registry)
+- [x] `docker compose up` healthy em ≤ 60 s (medido: 9,1 s com Postgres, Redis, MinIO e coturn)
 - [x] README e decisions atualizados
 - [x] Nenhum segredo no histórico do PR
 
