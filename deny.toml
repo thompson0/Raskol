@@ -1,6 +1,11 @@
 [advisories]
 version = 2
-ignore = []
+ignore = [
+    # Transitive via SeaORM 2 (default features include with-chrono). SeaORM does not yet
+    # expose a chrono-free default; replacing it means migrating the workspace to `with-time`
+    # and dropping the migration CLI. Tracked as a follow-up before production.
+    { id = "RUSTSEC-2026-0543", reason = "chrono arrives transitively through SeaORM" },
+]
 
 [licenses]
 version = 2
