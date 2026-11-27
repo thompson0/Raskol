@@ -85,6 +85,26 @@
   },
   "components": {
     "schemas": {
+      "AuthSession": {
+        "type": "object",
+        "description": "Authenticated session returned by login and guest entry.",
+        "required": [
+          "access_token",
+          "refresh_token",
+          "user"
+        ],
+        "properties": {
+          "access_token": {
+            "type": "string"
+          },
+          "refresh_token": {
+            "type": "string"
+          },
+          "user": {
+            "$ref": "#/components/schemas/SelfUser"
+          }
+        }
+      },
       "DependencyCheckStatus": {
         "type": "string",
         "description": "Health status of an individual backing dependency.",
@@ -99,6 +119,8 @@
         "description": "Canonical error codes shared across REST (`problem+json`) and WebSocket (`error`).",
         "enum": [
           "unauthorized",
+          "invalid_credentials",
+          "email_not_verified",
           "missing_permission",
           "not_found",
           "conflict",
@@ -112,6 +134,18 @@
           "internal"
         ]
       },
+      "GuestRequest": {
+        "type": "object",
+        "description": "Guest session payload for room-only access.",
+        "required": [
+          "device_id"
+        ],
+        "properties": {
+          "device_id": {
+            "type": "string"
+          }
+        }
+      },
       "HealthResponse": {
         "type": "object",
         "description": "Liveness check response (`GET /healthz`).",
@@ -120,6 +154,62 @@
         ],
         "properties": {
           "status": {
+            "type": "string"
+          }
+        }
+      },
+      "LoginRequest": {
+        "type": "object",
+        "description": "Password login payload.",
+        "required": [
+          "email",
+          "password"
+        ],
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          }
+        }
+      },
+      "LogoutRequest": {
+        "type": "object",
+        "description": "Logout payload; revokes the refresh-token family.",
+        "required": [
+          "refresh_token"
+        ],
+        "properties": {
+          "refresh_token": {
+            "type": "string"
+          }
+        }
+      },
+      "PasswordResetConfirmRequest": {
+        "type": "object",
+        "description": "Password reset confirmation payload.",
+        "required": [
+          "token",
+          "password"
+        ],
+        "properties": {
+          "password": {
+            "type": "string"
+          },
+          "token": {
+            "type": "string"
+          }
+        }
+      },
+      "PasswordResetRequest": {
+        "type": "object",
+        "description": "Password reset request payload. The response is always generic.",
+        "required": [
+          "email"
+        ],
+        "properties": {
+          "email": {
             "type": "string"
           }
         }
@@ -194,6 +284,319 @@
             "$ref": "#/components/schemas/ReadyChecks"
           },
           "status": {
+            "type": "string"
+          }
+        }
+      },
+      "RefreshRequest": {
+        "type": "object",
+        "description": "Refresh-token rotation payload.",
+        "required": [
+          "refresh_token"
+        ],
+        "properties": {
+          "refresh_token": {
+            "type": "string"
+          }
+        }
+      },
+      "RegisterRequest": {
+        "type": "object",
+        "description": "Account registration payload.",
+        "required": [
+          "email",
+          "handle",
+          "password",
+          "display_name"
+        ],
+        "properties": {
+          "display_name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "handle": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          }
+        }
+      },
+      "RegisterResponse": {
+        "type": "object",
+        "description": "Response returned after registration; the account still needs e-mail verification to unlock\nguild and DM creation.",
+        "required": [
+          "user"
+        ],
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/SelfUser"
+          }
+        }
+      },
+      "Relationship": {
+        "type": "object",
+        "description": "One relationship entry with the compact peer summary.",
+        "required": [
+          "user",
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/RelationshipKind"
+          },
+          "user": {
+            "$ref": "#/components/schemas/UserSummary"
+          }
+        }
+      },
+      "RelationshipAction": {
+        "type": "string",
+        "description": "Relationship action accepted by `PUT /v1/relationships/{user_id}`.",
+        "enum": [
+          "friend",
+          "blocked"
+        ]
+      },
+      "RelationshipKind": {
+        "type": "string",
+        "description": "Relationship state as stored for the current user.",
+        "enum": [
+          "friend",
+          "request_in",
+          "request_out",
+          "blocked"
+        ]
+      },
+      "RelationshipList": {
+        "type": "object",
+        "description": "Grouped relationship lists returned by `GET /v1/relationships`.",
+        "required": [
+          "friends",
+          "incoming",
+          "outgoing",
+          "blocked"
+        ],
+        "properties": {
+          "blocked": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UserSummary"
+            }
+          },
+          "friends": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UserSummary"
+            }
+          },
+          "incoming": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UserSummary"
+            }
+          },
+          "outgoing": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UserSummary"
+            }
+          }
+        }
+      },
+      "RelationshipUpdateRequest": {
+        "type": "object",
+        "description": "Body of the relationship upsert.",
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/RelationshipAction"
+          }
+        }
+      },
+      "SelfUser": {
+        "type": "object",
+        "description": "Private account view (`GET /v1/users/@me`); includes e-mail fields only for the owner.",
+        "required": [
+          "id",
+          "handle",
+          "display_name",
+          "is_guest",
+          "email",
+          "email_verified"
+        ],
+        "properties": {
+          "avatar_url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "banner_url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "bio": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "email_verified": {
+            "type": "boolean"
+          },
+          "handle": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "is_guest": {
+            "type": "boolean"
+          }
+        }
+      },
+      "TokenPair": {
+        "type": "object",
+        "description": "Rotating access/refresh token pair.",
+        "required": [
+          "access_token",
+          "refresh_token"
+        ],
+        "properties": {
+          "access_token": {
+            "type": "string"
+          },
+          "refresh_token": {
+            "type": "string"
+          }
+        }
+      },
+      "UpdateProfileRequest": {
+        "type": "object",
+        "description": "Partial profile update; absent fields stay unchanged.",
+        "properties": {
+          "avatar_url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "banner_url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "bio": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "display_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "UserProfile": {
+        "type": "object",
+        "description": "Public profile view (`GET /v1/users/{id}`); never exposes e-mail.",
+        "required": [
+          "id",
+          "handle",
+          "display_name",
+          "is_guest"
+        ],
+        "properties": {
+          "avatar_url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "banner_url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "bio": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "handle": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "is_guest": {
+            "type": "boolean"
+          }
+        }
+      },
+      "UserSummary": {
+        "type": "object",
+        "description": "Compact user representation included in gateway snapshots.",
+        "required": [
+          "id",
+          "handle",
+          "display_name",
+          "is_guest"
+        ],
+        "properties": {
+          "avatar_url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "handle": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "is_guest": {
+            "type": "boolean"
+          }
+        }
+      },
+      "VerifyEmailRequest": {
+        "type": "object",
+        "description": "E-mail verification payload.",
+        "required": [
+          "token"
+        ],
+        "properties": {
+          "token": {
             "type": "string"
           }
         }

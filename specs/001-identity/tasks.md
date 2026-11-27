@@ -5,19 +5,19 @@
 
 ## Contrato
 
-- [ ] DTOs de auth, perfil e relações em `drocsid-protocol`
-- [ ] OpenAPI + schemas WS + tipos TS gerados
-- [ ] Fixtures: `session.ready`, `presence.updated`, `relationship.*`
-- [ ] Códigos de erro: `invalid_credentials`, `email_not_verified`, `rate_limited`
+- [x] DTOs de auth, perfil e relações em `drocsid-protocol`
+- [x] OpenAPI + schemas WS + tipos TS gerados
+- [~] Fixtures: `session.ready`, `presence.updated`, `relationship.*` (falta `relationship.*`)
+- [x] Códigos de erro: `invalid_credentials`, `email_not_verified`, `rate_limited`
 
 ## Auth
 
-- [ ] Argon2id (parâmetros OWASP) + salt
+- [x] Argon2id (parâmetros OWASP) + salt
 - [ ] Registro com `handle` único e normalizado
 - [ ] Login e `invalid_credentials` genérico
 - [ ] Guest (`device_id`) com escopo de sala
-- [ ] Access JWT Ed25519 (10 min) + `kid`
-- [ ] Refresh opaco rotativo + família + revogação
+- [x] Access JWT Ed25519 (10 min) + `kid`
+- [~] Refresh opaco rotativo + família + revogação (geração/hash prontos; rotação e família pendentes)
 - [ ] Logout e denylist `revoked:{jti}`
 - [ ] Verificação de e-mail (token 24 h, uso único)
 - [ ] Reset de senha (token 1 h, uso único)
@@ -41,10 +41,10 @@
 
 ## RLS e dados
 
-- [ ] Policies de `users`, `identities`, `auth_tokens`, `relationships`
-- [ ] `drocsid_auth` vs `drocsid_app`
-- [ ] Matriz de teste: anônimo, outro usuário, dono
-- [ ] Migração SeaORM + SQL de RLS embutido
+- [x] Policies de `users`, `identities`, `auth_tokens`, `relationships`
+- [x] `drocsid_auth` vs `drocsid_app`
+- [~] Matriz de teste: anônimo, outro usuário, dono (validada manualmente; falta teste automatizado)
+- [x] Migração SeaORM + SQL de RLS embutido
 
 ## E-mail
 

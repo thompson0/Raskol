@@ -45,21 +45,26 @@ drocsid-rtc = { path = "crates/drocsid-rtc", version = "0.1.0" }
 drocsid-api = { path = "crates/drocsid-api", version = "0.1.0" }
 
 anyhow = "1"
+argon2 = "0.6"
 async-trait = "0.1"
 axum = { version = "0.8", features = ["macros"] }
+base64 = "0.23"
 figment = { version = "0.10", features = ["env", "toml"] }
 http = "1"
+jsonwebtoken = { version = "12", features = ["rust_crypto"] }
 metrics = "0.24"
 metrics-exporter-prometheus = "0.18"
 opentelemetry = "0.33"
 opentelemetry-otlp = "0.33"
 opentelemetry_sdk = "0.33"
+rand = "0.10"
 redis = { version = "1.8", features = ["tokio-comp", "connection-manager"] }
 schemars = { version = "1.2", features = ["uuid1"] }
 sea-orm = { version = "2.0.4", features = ["sqlx-postgres", "runtime-tokio-rustls", "macros", "with-uuid", "with-chrono", "with-json"] }
 sea-orm-migration = { version = "2.0.4", features = ["sqlx-postgres", "runtime-tokio-rustls", "with-uuid"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+sha2 = "0.11"
 str0m = "=0.26.0"
 thiserror = "2"
 tokio = { version = "1", features = ["full"] }
