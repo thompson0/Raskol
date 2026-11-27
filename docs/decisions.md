@@ -226,6 +226,18 @@ header no WS do RN a validar no M6 (fallback: token na primeira mensagem, só mo
 fora do MVP.
 **Consequência:** o contrato v1 está fechado; resta validação empírica de RN e S1–S3.
 
+## ADR-035 — Imagem do S3 local
+
+**Status:** aceita · **Contexto:** a MinIO encerrou a distribuição da edição comunitária em out/2025;
+`minio/minio` e `minio/mc` saíram do Docker Hub (404), o Quay recusa pull anônimo (401) e o
+`dl.min.io` responde `410 Gone`. O repositório comunitário foi arquivado em abr/2026.
+**Decisão:** o ambiente local e o CI usam `bitnamilegacy/minio:2025.7.23-debian-12-r5` e
+`bitnamilegacy/minio-client:2025.7.21-debian-12-r3`, que empacotam o MinIO 2025-07-23 (AGPLv3).
+Tags pinadas; o bucket é criado por um container de init separado.
+**Consequência:** a API S3 para a aplicação não muda. A imagem está congelada e sem patches;
+reavaliar antes de produção entre ELS pago (`dhi.io/minio`), build do source ou alternativa
+mantida (Garage/SeaweedFS). Nenhum código de aplicação depende do empacotamento.
+
 ---
 
 ## Pendentes
