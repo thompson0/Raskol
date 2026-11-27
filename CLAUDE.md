@@ -33,4 +33,5 @@ Plataforma de comunicação em tempo real para gamers (comunidades, chat, voz, v
 - Nunca passar frames de áudio ou vídeo pela IPC do Tauri.
 - Nunca usar injeção ou hooks em processos de jogos (risco de anti-cheat); apenas APIs oficiais de captura do SO.
 - Evitar dependências desnecessárias e complexidade prematura; toda escolha técnica precisa de justificativa.
+- **Commits e PRs em inglês** (título, corpo e comentários); documentação e UI em pt-BR.
 - Documentação e textos da UI em português (Brasil); textos da UI sempre via chaves de tradução.
