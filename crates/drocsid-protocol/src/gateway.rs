@@ -33,6 +33,14 @@ pub struct UserSummary {
     pub is_guest: bool,
 }
 
+/// Payload for client `presence.set` command.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema, JsonSchema, TS)]
+pub struct PresenceSetData {
+    pub status: PresenceStatus,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub activity: Option<String>,
+}
+
 /// Initial gateway snapshot sent immediately after authenticated connection.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema, JsonSchema, TS)]
 pub struct SessionReadyData {
@@ -67,6 +75,8 @@ pub struct PresenceUpdatedData {
 pub enum GatewayClientMessage {
     #[serde(rename = "chat.send")]
     ChatSend(ChatSendData),
+    #[serde(rename = "presence.set")]
+    PresenceSet(PresenceSetData),
     #[serde(rename = "ping")]
     Ping(EmptyData),
 }

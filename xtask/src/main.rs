@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, bail};
 use drocsid_api::ApiDoc;
 use drocsid_protocol::{
-    ChatSendData, ErrorCode, GatewayWsSchema, PresenceStatus, PresenceUpdatedData,
+    ChatSendData, ErrorCode, GatewayWsSchema, PresenceSetData, PresenceStatus, PresenceUpdatedData,
     SessionReadyData, SignalingWsSchema, UserSummary, WsEnvelope, WsErrorData,
 };
 use schemars::schema_for;
@@ -154,6 +154,20 @@ fn render_contract_files() -> anyhow::Result<BTreeMap<PathBuf, String>> {
         serde_json::to_string_pretty(&presence_fixture)? + "\n",
     );
 
+    let presence_set_fixture = WsEnvelope::new(
+        Uuid::parse_str("01933f00-0000-7000-8000-000000000004")?,
+        "presence.set",
+        sample_ts,
+        PresenceSetData {
+            status: PresenceStatus::Dnd,
+            activity: Some("In game".to_owned()),
+        },
+    );
+    files.insert(
+        PathBuf::from("fixtures/presence.set.json"),
+        serde_json::to_string_pretty(&presence_set_fixture)? + "\n",
+    );
+
     Ok(files)
 }
 
@@ -176,6 +190,26 @@ fn export_ts_bindings(ts_dir: &Path) -> anyhow::Result<()> {
     drocsid_protocol::PresenceUpdatedData::export_all(&cfg)?;
     drocsid_protocol::GatewayClientMessage::export_all(&cfg)?;
     drocsid_protocol::GatewayServerMessage::export_all(&cfg)?;
+    drocsid_protocol::PresenceSetData::export_all(&cfg)?;
+    drocsid_protocol::RegisterRequest::export_all(&cfg)?;
+    drocsid_protocol::RegisterResponse::export_all(&cfg)?;
+    drocsid_protocol::LoginRequest::export_all(&cfg)?;
+    drocsid_protocol::GuestRequest::export_all(&cfg)?;
+    drocsid_protocol::RefreshRequest::export_all(&cfg)?;
+    drocsid_protocol::LogoutRequest::export_all(&cfg)?;
+    drocsid_protocol::VerifyEmailRequest::export_all(&cfg)?;
+    drocsid_protocol::PasswordResetRequest::export_all(&cfg)?;
+    drocsid_protocol::PasswordResetConfirmRequest::export_all(&cfg)?;
+    drocsid_protocol::TokenPair::export_all(&cfg)?;
+    drocsid_protocol::AuthSession::export_all(&cfg)?;
+    drocsid_protocol::SelfUser::export_all(&cfg)?;
+    drocsid_protocol::UserProfile::export_all(&cfg)?;
+    drocsid_protocol::UpdateProfileRequest::export_all(&cfg)?;
+    drocsid_protocol::RelationshipKind::export_all(&cfg)?;
+    drocsid_protocol::RelationshipAction::export_all(&cfg)?;
+    drocsid_protocol::RelationshipUpdateRequest::export_all(&cfg)?;
+    drocsid_protocol::Relationship::export_all(&cfg)?;
+    drocsid_protocol::RelationshipList::export_all(&cfg)?;
     drocsid_protocol::MediaKind::export_all(&cfg)?;
     drocsid_protocol::MediaSource::export_all(&cfg)?;
     drocsid_protocol::IcePeerConnection::export_all(&cfg)?;

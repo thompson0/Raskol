@@ -7,6 +7,7 @@
 pub mod envelope;
 pub mod error;
 pub mod gateway;
+pub mod identity;
 pub mod rest;
 pub mod signaling;
 
@@ -17,7 +18,13 @@ pub use envelope::WsEnvelope;
 pub use error::{ErrorCode, ProblemDetails, WsErrorData};
 pub use gateway::{
     ChatSendData, EmptyData, GatewayClientMessage, GatewayServerMessage, GatewayWsSchema,
-    PresenceStatus, PresenceUpdatedData, SessionReadyData, UserSummary,
+    PresenceSetData, PresenceStatus, PresenceUpdatedData, SessionReadyData, UserSummary,
+};
+pub use identity::{
+    AuthSession, GuestRequest, LoginRequest, LogoutRequest, PasswordResetConfirmRequest,
+    PasswordResetRequest, RefreshRequest, RegisterRequest, RegisterResponse, Relationship,
+    RelationshipAction, RelationshipKind, RelationshipList, RelationshipUpdateRequest, SelfUser,
+    TokenPair, UpdateProfileRequest, UserProfile, VerifyEmailRequest,
 };
 pub use rest::{
     DependencyCheckStatus, HealthResponse, ReadyChecks, ReadyResponse, VersionResponse,

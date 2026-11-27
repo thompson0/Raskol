@@ -51,6 +51,8 @@ impl IntoResponse for ApiError {
 fn error_code_slug(code: ErrorCode) -> &'static str {
     match code {
         ErrorCode::Unauthorized => "unauthorized",
+        ErrorCode::InvalidCredentials => "invalid_credentials",
+        ErrorCode::EmailNotVerified => "email_not_verified",
         ErrorCode::MissingPermission => "missing_permission",
         ErrorCode::NotFound => "not_found",
         ErrorCode::Conflict => "conflict",

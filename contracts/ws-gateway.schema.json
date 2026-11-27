@@ -68,6 +68,8 @@
       "type": "string",
       "enum": [
         "unauthorized",
+        "invalid_credentials",
+        "email_not_verified",
         "missing_permission",
         "not_found",
         "conflict",
@@ -93,6 +95,22 @@
             "type": {
               "type": "string",
               "const": "chat.send"
+            }
+          },
+          "required": [
+            "type",
+            "data"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "data": {
+              "$ref": "#/$defs/PresenceSetData"
+            },
+            "type": {
+              "type": "string",
+              "const": "presence.set"
             }
           },
           "required": [
@@ -185,6 +203,24 @@
             "data"
           ]
         }
+      ]
+    },
+    "PresenceSetData": {
+      "description": "Payload for client `presence.set` command.",
+      "type": "object",
+      "properties": {
+        "activity": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "status": {
+          "$ref": "#/$defs/PresenceStatus"
+        }
+      },
+      "required": [
+        "status"
       ]
     },
     "PresenceStatus": {

@@ -7,8 +7,7 @@ com baixo consumo no cliente e **egress baixo** no servidor.
 Backend **Rust** com SFU próprio (`str0m`); desktop **Tauri 2 + React**; mobile **React Native**.
 Projeto de portfólio, sem fins de lucro, equipe pequena.
 
-**Estado:** M0 concluído — workspace, contrato gerado, servidor, migração/RLS, mock e harness.
-Próximo passo: aprovar a spec [`001-identity`](./specs/001-identity/spec.md) (draft) antes de codar.
+**Estado:** M0 concluído; M1 em andamento pela `001-identity` (auth).
 
 ---
 
@@ -19,7 +18,7 @@ Uma spec por funcionalidade. `plan.md` e `tasks.md` são criados **ao iniciar** 
 | # | Spec | Entrega | Marco | Status |
 |---|---|---|---|---|
 | 000 | [foundation](./specs/000-foundation/spec.md) | repo, contrato v0, CI, ambiente, observabilidade | M0 | **done** |
-| 001 | [identity](./specs/001-identity/spec.md) | conta, sessão, perfil, amigos, presença | M1/M3 | **draft** |
+| 001 | [identity](./specs/001-identity/spec.md) | conta, sessão, perfil, amigos, presença | M1/M3 | **in-progress** |
 | 002 | [media-core](./specs/002-media-core/spec.md) | salas, sinalização, SFU, simulcast, QoE | M1–M2 | backlog |
 | 003 | [voice](./specs/003-voice/spec.md) | voz em canal/DM, PTT, áudio, dispositivos | M2 | backlog |
 | 004 | [video-camera](./specs/004-video-camera/spec.md) | câmera, grade, foco, assinatura seletiva | M2 | backlog |
@@ -39,7 +38,7 @@ Uma spec por funcionalidade. `plan.md` e `tasks.md` são criados **ao iniciar** 
 | Contrato v1 | **fechado** (ADR-034) |
 | Modelo de dados + RLS | **fechado** (ADR-022/023/028–030) |
 | ADRs | 001–034 registradas; **010–013** dependem dos spikes S1–S3 |
-| Specs | `000` done · `001` draft (plano/tarefas prontos) · `002`–`012` backlog (plano/tarefas ao iniciar) |
+| Specs | `000` done · `001` in-progress · `002`–`012` backlog (plano/tarefas ao iniciar) |
 | Pendências | spikes S1–S3; stack de UI (front); 4K/cascade/E2EE (futuro) |
 
 ---
