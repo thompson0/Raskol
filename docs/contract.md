@@ -175,7 +175,9 @@ Conecta com access token. O servidor envia `session.ready` imediatamente; **não
 | `presence.updated` | `{user_id, status, activity?}` |
 | `voice.joined` | `{room_id, room_token, ws_url, ice_servers, region}` |
 | `voice_state.updated` | `{room_id, channel_id?, user_id, self_mute, self_deaf, streaming}` |
-| `guild.*` / `channel.*` / `member.*` / `relationship.*` | criação/edição/remoção |
+| `guild.*` / `channel.*` / `member.*` | criação/edição/remoção |
+| `relationship.updated` | `{user, kind}` relativo ao destinatário |
+| `relationship.removed` | `{user_id}` |
 | `call.ringing` / `call.ended` | `{call_id, conversation_id, from_user_id}` |
 | `session.revoke` | `{reason}` — servidor fecha com `4403` |
 | `error` | `{code, message, retryable, retry_after_ms?}` |

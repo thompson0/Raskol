@@ -192,6 +192,38 @@
           "type": "object",
           "properties": {
             "data": {
+              "$ref": "#/$defs/RelationshipUpdatedData"
+            },
+            "type": {
+              "type": "string",
+              "const": "relationship.updated"
+            }
+          },
+          "required": [
+            "type",
+            "data"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "data": {
+              "$ref": "#/$defs/RelationshipRemovedData"
+            },
+            "type": {
+              "type": "string",
+              "const": "relationship.removed"
+            }
+          },
+          "required": [
+            "type",
+            "data"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "data": {
               "$ref": "#/$defs/WsErrorData"
             },
             "type": {
@@ -271,6 +303,45 @@
       "required": [
         "user_id",
         "status"
+      ]
+    },
+    "RelationshipKind": {
+      "description": "Relationship state as stored for the current user.",
+      "type": "string",
+      "enum": [
+        "friend",
+        "request_in",
+        "request_out",
+        "blocked"
+      ]
+    },
+    "RelationshipRemovedData": {
+      "description": "Payload for server `relationship.removed` events.",
+      "type": "object",
+      "properties": {
+        "user_id": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "required": [
+        "user_id"
+      ]
+    },
+    "RelationshipUpdatedData": {
+      "description": "Payload for server `relationship.updated` events, relative to the recipient.",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/RelationshipKind"
+        },
+        "user": {
+          "$ref": "#/$defs/UserSummary"
+        }
+      },
+      "required": [
+        "user",
+        "kind"
       ]
     },
     "SessionReadyData": {

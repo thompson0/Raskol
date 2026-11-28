@@ -4,7 +4,7 @@ use ts_rs::TS;
 use utoipa::ToSchema;
 use uuid::Uuid;
 
-use crate::{WsEnvelope, WsErrorData};
+use crate::{RelationshipKind, WsEnvelope, WsErrorData};
 
 /// Empty payload for control messages such as `ping` and `pong`.
 #[derive(
@@ -83,6 +83,19 @@ pub struct PresenceUpdatedData {
     pub activity: Option<String>,
 }
 
+/// Payload for server `relationship.updated` events, relative to the recipient.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema, JsonSchema, TS)]
+pub struct RelationshipUpdatedData {
+    pub user: UserSummary,
+    pub kind: RelationshipKind,
+}
+
+/// Payload for server `relationship.removed` events.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema, JsonSchema, TS)]
+pub struct RelationshipRemovedData {
+    pub user_id: Uuid,
+}
+
 /// Client-to-server gateway message variants.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema, JsonSchema, TS)]
 #[serde(tag = "type", content = "data")]
@@ -105,6 +118,10 @@ pub enum GatewayServerMessage {
     SessionReady(SessionReadyData),
     #[serde(rename = "presence.updated")]
     PresenceUpdated(PresenceUpdatedData),
+    #[serde(rename = "relationship.updated")]
+    RelationshipUpdated(RelationshipUpdatedData),
+    #[serde(rename = "relationship.removed")]
+    RelationshipRemoved(RelationshipRemovedData),
     #[serde(rename = "error")]
     Error(WsErrorData),
     #[serde(rename = "pong")]

@@ -18,8 +18,8 @@ pub use envelope::WsEnvelope;
 pub use error::{ErrorCode, ProblemDetails, WsErrorData};
 pub use gateway::{
     ChatSendData, EmptyData, GatewayClientMessage, GatewayServerMessage, GatewayWsSchema,
-    PresenceSetData, PresenceStatus, PresenceUpdatedData, SessionReadyData, SubscribeData,
-    UserSummary,
+    PresenceSetData, PresenceStatus, PresenceUpdatedData, RelationshipRemovedData,
+    RelationshipUpdatedData, SessionReadyData, SubscribeData, UserSummary,
 };
 pub use identity::{
     AuthSession, GuestRequest, LoginRequest, LogoutRequest, PasswordResetConfirmRequest,

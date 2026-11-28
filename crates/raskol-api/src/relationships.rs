@@ -5,8 +5,10 @@ use std::collections::{HashMap, HashSet};
 use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::{HeaderMap, StatusCode};
+use raskol_gateway::GatewayEvent;
 use raskol_protocol::{
-    RelationshipAction, RelationshipList, RelationshipUpdateRequest, UserSummary,
+    RelationshipAction, RelationshipKind as WireRelationshipKind, RelationshipList,
+    RelationshipRemovedData, RelationshipUpdateRequest, RelationshipUpdatedData, UserSummary,
 };
 use raskol_store::repositories::{
     RelationshipKind, relationships as relationship_repo, users as user_repo,
@@ -15,6 +17,14 @@ use uuid::Uuid;
 
 use crate::auth::authenticated;
 use crate::{ApiError, AppState, app_db, map_store_error};
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Change {
+    None,
+    Request,
+    Accepted,
+    Blocked,
+}
 
 /// Lists friends, incoming/outgoing requests, and blocked users.
 #[utoipa::path(
@@ -150,7 +160,7 @@ pub async fn upsert(
         return Err(ApiError::forbidden("the target user blocked you", &trace));
     }
 
-    match request.kind {
+    let change = match request.kind {
         RelationshipAction::Friend => {
             let own = relationship_repo::find(&tx, claims.sub, target_id)
                 .await
@@ -186,12 +196,16 @@ pub async fn upsert(
                 relationship_repo::upsert(&tx, claims.sub, target_id, RelationshipKind::Friend)
                     .await
                     .map_err(|err| map_store_error(err, &trace))?;
+                Change::Accepted
             } else if own_kind != Some(RelationshipKind::Friend)
                 && own_kind != Some(RelationshipKind::RequestOut)
             {
                 relationship_repo::upsert(&tx, claims.sub, target_id, RelationshipKind::RequestOut)
                     .await
                     .map_err(|err| map_store_error(err, &trace))?;
+                Change::Request
+            } else {
+                Change::None
             }
         }
         RelationshipAction::Blocked => {
@@ -201,12 +215,72 @@ pub async fn upsert(
             relationship_repo::upsert(&tx, claims.sub, target_id, RelationshipKind::Blocked)
                 .await
                 .map_err(|err| map_store_error(err, &trace))?;
+            Change::Blocked
         }
-    }
+    };
+
+    let summaries = if change == Change::None {
+        None
+    } else {
+        let rows = user_repo::find_summaries(&tx, &[claims.sub, target_id])
+            .await
+            .map_err(|err| map_store_error(err, &trace))?;
+        let mut map = HashMap::new();
+        for user in rows {
+            map.insert(
+                user.id,
+                UserSummary {
+                    id: user.id,
+                    handle: user.handle,
+                    display_name: user.display_name,
+                    avatar_url: user.avatar_url,
+                    is_guest: user.is_guest,
+                },
+            );
+        }
+        Some(map)
+    };
 
     tx.commit()
         .await
         .map_err(|err| map_store_error(raskol_store::StoreError::Db(err), &trace))?;
+
+    if let Some(summaries) = summaries {
+        let self_summary = summaries
+            .get(&claims.sub)
+            .cloned()
+            .ok_or_else(|| ApiError::internal(&trace))?;
+        let target_summary = summaries
+            .get(&target_id)
+            .cloned()
+            .ok_or_else(|| ApiError::internal(&trace))?;
+
+        match change {
+            Change::Request => {
+                publish_updated(
+                    &state,
+                    claims.sub,
+                    target_summary,
+                    RelationshipKind::RequestOut,
+                );
+                publish_updated(&state, target_id, self_summary, RelationshipKind::RequestIn);
+            }
+            Change::Accepted => {
+                publish_updated(&state, claims.sub, target_summary, RelationshipKind::Friend);
+                publish_updated(&state, target_id, self_summary, RelationshipKind::Friend);
+            }
+            Change::Blocked => {
+                publish_updated(
+                    &state,
+                    claims.sub,
+                    target_summary,
+                    RelationshipKind::Blocked,
+                );
+                publish_removed(&state, target_id, claims.sub);
+            }
+            Change::None => {}
+        }
+    }
 
     Ok(StatusCode::NO_CONTENT)
 }
@@ -231,13 +305,19 @@ pub async fn delete(
     let (claims, trace) = authenticated(&state, &headers)?;
     let target_id =
         Uuid::parse_str(&raw_id).map_err(|_| ApiError::invalid_input("invalid user id", &trace))?;
+    if target_id == claims.sub {
+        return Err(ApiError::invalid_input(
+            "cannot remove a relationship with yourself",
+            &trace,
+        ));
+    }
 
     let db = app_db(&state, &trace)?;
     let tx = raskol_store::transaction_for_user(db, claims.sub, &trace)
         .await
         .map_err(|err| map_store_error(err, &trace))?;
 
-    relationship_repo::delete_both(&tx, claims.sub, target_id)
+    let removed = relationship_repo::delete_both(&tx, claims.sub, target_id)
         .await
         .map_err(|err| map_store_error(err, &trace))?;
 
@@ -245,5 +325,36 @@ pub async fn delete(
         .await
         .map_err(|err| map_store_error(raskol_store::StoreError::Db(err), &trace))?;
 
+    if removed > 0 {
+        publish_removed(&state, claims.sub, target_id);
+        publish_removed(&state, target_id, claims.sub);
+    }
+
     Ok(StatusCode::NO_CONTENT)
+}
+
+fn publish_updated(state: &AppState, recipient: Uuid, user: UserSummary, kind: RelationshipKind) {
+    state.gateway.publish(GatewayEvent::RelationshipUpdated {
+        recipient,
+        data: RelationshipUpdatedData {
+            user,
+            kind: wire_kind(kind),
+        },
+    });
+}
+
+fn wire_kind(kind: RelationshipKind) -> WireRelationshipKind {
+    match kind {
+        RelationshipKind::Friend => WireRelationshipKind::Friend,
+        RelationshipKind::RequestIn => WireRelationshipKind::RequestIn,
+        RelationshipKind::RequestOut => WireRelationshipKind::RequestOut,
+        RelationshipKind::Blocked => WireRelationshipKind::Blocked,
+    }
+}
+
+fn publish_removed(state: &AppState, recipient: Uuid, user_id: Uuid) {
+    state.gateway.publish(GatewayEvent::RelationshipRemoved {
+        recipient,
+        data: RelationshipRemovedData { user_id },
+    });
 }

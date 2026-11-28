@@ -1,0 +1,15 @@
+{
+  "v": 1,
+  "id": "01933f00-0000-7000-8000-000000000006",
+  "type": "relationship.updated",
+  "ts": 1763500000000,
+  "data": {
+    "user": {
+      "id": "01933f00-0000-7000-8000-000000000010",
+      "handle": "alice",
+      "display_name": "Alice",
+      "is_guest": false
+    },
+    "kind": "friend"
+  }
+}

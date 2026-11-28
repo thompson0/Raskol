@@ -3,7 +3,7 @@
 //! The hub fans presence updates out to every connected gateway socket. Filtering by
 //! guild/conversation visibility arrives with the lazy `subscribe` flow.
 
-use raskol_protocol::PresenceUpdatedData;
+use raskol_protocol::{PresenceUpdatedData, RelationshipRemovedData, RelationshipUpdatedData};
 use tokio::sync::broadcast;
 use uuid::Uuid;
 
@@ -15,10 +15,24 @@ pub fn presence_key(user_id: Uuid) -> String {
     format!("presence:user:{user_id}")
 }
 
+/// Event fanned out by the gateway hub.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum GatewayEvent {
+    Presence(PresenceUpdatedData),
+    RelationshipUpdated {
+        recipient: Uuid,
+        data: RelationshipUpdatedData,
+    },
+    RelationshipRemoved {
+        recipient: Uuid,
+        data: RelationshipRemovedData,
+    },
+}
+
 /// Fan-out hub for gateway events.
 #[derive(Clone)]
 pub struct GatewayHub {
-    tx: broadcast::Sender<PresenceUpdatedData>,
+    tx: broadcast::Sender<GatewayEvent>,
 }
 
 impl GatewayHub {
@@ -29,12 +43,12 @@ impl GatewayHub {
     }
 
     /// Subscribes a new gateway connection.
-    pub fn subscribe(&self) -> broadcast::Receiver<PresenceUpdatedData> {
+    pub fn subscribe(&self) -> broadcast::Receiver<GatewayEvent> {
         self.tx.subscribe()
     }
 
-    /// Publishes a presence update to all subscribers.
-    pub fn publish(&self, event: PresenceUpdatedData) {
+    /// Publishes an event to all subscribers; connections filter by recipient/visibility.
+    pub fn publish(&self, event: GatewayEvent) {
         let _ = self.tx.send(event);
     }
 }
@@ -70,7 +84,10 @@ mod tests {
             activity: Some("Testing".to_owned()),
         };
 
-        hub.publish(event.clone());
-        assert_eq!(receiver.recv().await.expect("event"), event);
+        hub.publish(GatewayEvent::Presence(event.clone()));
+        assert_eq!(
+            receiver.recv().await.expect("event"),
+            GatewayEvent::Presence(event)
+        );
     }
 }
