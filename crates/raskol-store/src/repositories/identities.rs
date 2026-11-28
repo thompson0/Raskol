@@ -71,3 +71,21 @@ pub async fn mark_email_verified(
 
     Ok(result.rows_affected > 0)
 }
+
+/// Replaces the password hash of an identity.
+pub async fn update_secret_hash(
+    conn: &impl ConnectionTrait,
+    id: Uuid,
+    secret_hash: &str,
+) -> Result<bool, StoreError> {
+    let result = identities::Entity::update_many()
+        .col_expr(
+            identities::Column::SecretHash,
+            Expr::value(secret_hash.to_owned()),
+        )
+        .filter(identities::Column::Id.eq(id))
+        .exec(conn)
+        .await?;
+
+    Ok(result.rows_affected > 0)
+}

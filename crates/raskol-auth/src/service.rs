@@ -408,6 +408,101 @@ impl AuthService {
         self.request_email_verification(identity.user_id).await
     }
 
+    /// Issues a password-reset link for an e-mail, ignoring unknown addresses.
+    pub async fn request_password_reset(&self, email: &str) -> Result<(), AuthError> {
+        let Ok(normalized) = normalize_email(email) else {
+            return Ok(());
+        };
+
+        let Some(identity) = identities::find_password_identity(&self.auth_db, &normalized).await?
+        else {
+            return Ok(());
+        };
+
+        let token = OpaqueToken::generate();
+        let tx = self.auth_db.begin().await?;
+        auth_tokens::delete_for_user(&tx, identity.user_id, TokenKind::PasswordReset).await?;
+        auth_tokens::insert_token(
+            &tx,
+            auth_tokens::NewToken {
+                id: Uuid::now_v7(),
+                user_id: identity.user_id,
+                kind: TokenKind::PasswordReset,
+                token_hash: token.hash(),
+                family_id: Uuid::now_v7(),
+                expires_at: (Utc::now() + Duration::minutes(PASSWORD_RESET_TTL_MINUTES))
+                    .fixed_offset(),
+            },
+        )
+        .await?;
+        tx.commit().await?;
+
+        self.send_password_reset(&normalized, token.value()).await;
+        Ok(())
+    }
+
+    async fn send_password_reset(&self, to: &str, raw_token: &str) {
+        let Some(mailer) = self.mailer.as_ref() else {
+            return;
+        };
+
+        let app_link = format!("raskol://reset-password?token={raw_token}");
+        let web_link = format!(
+            "{}/reset-password?token={raw_token}",
+            self.link_base.trim_end_matches('/')
+        );
+        let message =
+            email::password_reset(to, &app_link, &web_link, PASSWORD_RESET_TTL_MINUTES as u64);
+
+        if let Err(err) = mailer.send(message).await {
+            tracing::warn!(error = %err, "password reset e-mail could not be sent");
+        }
+    }
+
+    /// Consumes a reset token, replaces the password and ends every session.
+    pub async fn confirm_password_reset(
+        &self,
+        raw_token: &str,
+        new_password: &str,
+    ) -> Result<(), AuthError> {
+        validate_password(new_password)?;
+
+        let password = new_password.to_owned();
+        let passwords = self.passwords.clone();
+        let secret_hash = tokio::task::spawn_blocking(move || passwords.hash(&password))
+            .await
+            .map_err(|err| AuthError::PasswordHash(err.to_string()))??;
+
+        let digest = digest_opaque_token(raw_token);
+        let tx = self.auth_db.begin().await?;
+
+        let Some(token) = auth_tokens::find_token_by_hash_for_update(&tx, &digest).await? else {
+            return Err(AuthError::InvalidToken);
+        };
+        if auth_tokens::kind_of(&token)? != TokenKind::PasswordReset || token.used_at.is_some() {
+            return Err(AuthError::InvalidToken);
+        }
+        if token.expires_at < Utc::now().fixed_offset() {
+            return Err(AuthError::ExpiredToken);
+        }
+
+        let Some(identity) =
+            identities::find_identity_for_user(&tx, token.user_id, identities::PASSWORD_PROVIDER)
+                .await?
+        else {
+            return Err(AuthError::InvalidToken);
+        };
+
+        auth_tokens::mark_token_used(&tx, token.id).await?;
+        identities::update_secret_hash(&tx, identity.id, &secret_hash).await?;
+        // A password change ends every refresh chain; access tokens die within
+        // their short TTL.
+        auth_tokens::delete_for_user(&tx, token.user_id, TokenKind::Refresh).await?;
+        tx.commit().await?;
+
+        Ok(())
+    }
+
     /// Consumes a verification token and marks the identity as verified.
     pub async fn verify_email(&self, raw_token: &str) -> Result<(), AuthError> {
         let digest = digest_opaque_token(raw_token);
@@ -762,6 +857,9 @@ impl AuthService {
 
 /// Lifetime of an e-mail verification link (spec 001: 24 h, single use).
 const EMAIL_VERIFY_TTL_HOURS: i64 = 24;
+
+/// Lifetime of a password-reset link (spec 001: 1 h, single use).
+const PASSWORD_RESET_TTL_MINUTES: i64 = 60;
 
 /// Redis key holding a revoked access-token id; the TTL mirrors the token expiry.
 fn revoked_key(jti: Uuid) -> String {
