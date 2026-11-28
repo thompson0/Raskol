@@ -1,0 +1,29 @@
+[Unit]
+Description=Raskol backend (HTTP/WS API)
+Documentation=https://github.com/thompson0/Raskol/blob/main/docs/deploy.md
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=raskol
+Group=raskol
+WorkingDirectory=/opt/raskol
+EnvironmentFile=/etc/raskol/raskol.env
+Environment=RASKOL_JWT_PRIVATE_KEY_PATH=/etc/raskol/jwt_private.pem
+Environment=RASKOL_JWT_PUBLIC_KEY_PATH=/etc/raskol/jwt_public.pem
+Environment=RASKOL_JWT_KID=prod-1
+ExecStart=/opt/raskol/bin/raskol-server
+Restart=always
+RestartSec=2
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/raskol
+
+LimitNOFILE=65535
+
+[Install]
+WantedBy=multi-user.target
