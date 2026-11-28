@@ -96,6 +96,7 @@ Pendentes: **ADR-010** (frame vs RTP), **ADR-011** (dois PCs), **ADR-012** (simu
 - `unsafe` proibido no workspace; exceção justificada só na captura do cliente.
 - IDs **UUIDv7** na aplicação; protocolo em **snake_case**; erros `problem+json` com `code`.
 - Commits em **Conventional Commits**, assunto no imperativo, corpo com o *porquê*.
+- **Commits e PRs em inglês** (título, corpo e comentários); documentação e UI em pt-BR.
 - **Não commitar, criar branch nem push sem pedido explícito.** Deixe no working tree e relate.
 - **Nunca** commitar segredos, `.env`, chaves ou build.
 - `str0m` é 0.x: **pin exato** + adaptador `drocsid-rtc`.
