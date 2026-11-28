@@ -3285,6 +3285,7 @@ dependencies = [
 name = "raskol-rtc"
 version = "0.1.0"
 dependencies = [
+ "socket2",
  "str0m",
  "thiserror",
 ]
@@ -3323,6 +3324,10 @@ version = "0.1.0"
 dependencies = [
  "thiserror",
 ]
+
+[[package]]
+name = "raskol-spike-media"
+version = "0.1.0"
 
 [[package]]
 name = "raskol-store"

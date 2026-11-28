@@ -17,6 +17,7 @@ members = [
     "crates/raskol-testkit",
     "apps/raskol-server",
     "tools/dev-server",
+    "tools/spike-media",
     "migrations",
     "xtask",
 ]
@@ -73,6 +74,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.11"
 str0m = "=0.26.0"
+socket2 = { version = "0.6", features = ["all"] }
 thiserror = "2"
 tokio = { version = "1", features = ["full"] }
 totp-rs = { version = "6", features = ["otpauth"] }

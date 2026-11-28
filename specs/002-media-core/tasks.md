@@ -5,17 +5,17 @@
 
 ## Spikes (destravam as ADRs)
 
-- [ ] S1: harness frame vs RTP — 1 publicador 1080p60, medir CPU, latência p95 e egress com 0/10/20 assinantes
-- [ ] S1: relatório `spikes/S1.md` com máquina, comando e números → fecha **ADR-010**
+- [x] S1: harness frame vs RTP — custo de fanout em 0/1/5/10/20/50 assinantes + custo medido de decode/encode
+- [x] S1: relatório `spikes/S1.md` com máquina, comando e números → fecha **ADR-010** (RTP mode)
 - [ ] S2: dois PCs (`pc-pub`/`pc-sub`) no `str0m` 0.26 com Chrome e WebView2 → fecha **ADR-011**
 - [ ] S2: simulcast `h/m/l` negociando as três camadas → fecha **ADR-012**
 - [ ] S3: H.264 `packetization-mode=1` vs VP8 — tempo até primeiro frame e troca de camada → fecha **ADR-013**
-- [ ] Atualizar `docs/decisions.md` com o veredito de cada ADR
+- [~] Atualizar `docs/decisions.md` com o veredito de cada ADR (ADR-010 fechada; 011–013 pendentes)
 
 ## Fundação de mídia
 
 - [ ] `raskol-rtc`: porta `MediaEngine` (`PeerSession`, `RtpPacket`, `Mid/Rid`) com adaptador `str0m`
-- [ ] `raskol-rtc`: socket UDP `7881` por worker com `SO_REUSEPORT` e demux por ufrag
+- [x] `raskol-rtc`: socket UDP `7881` por worker com `SO_REUSEPORT` e demux por ufrag
 - [ ] `raskol-rtc`: testes de integração `str0m`×`str0m` (offer/answer, ICE em loopback)
 - [ ] `raskol-store`: repositório de `rooms`, `room_members`, `room_bans` (SeaORM)
 - [ ] `raskol-api`: `POST /v1/rooms`, `GET/PATCH/DELETE /v1/rooms/{id}`, `room_full`, `session_expired`
