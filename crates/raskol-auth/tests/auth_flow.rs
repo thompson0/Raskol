@@ -99,6 +99,7 @@ async fn register_login_refresh_reuse_and_logout() {
 
     let claims = service
         .verify_access(&session.access_token)
+        .await
         .expect("verify access");
     assert_eq!(claims.sub, user.id);
 
@@ -124,7 +125,7 @@ async fn register_login_refresh_reuse_and_logout() {
     assert!(!guest.email_verified);
 
     service
-        .logout(&guest.refresh_token)
+        .logout(None, &guest.refresh_token)
         .await
         .expect("logout guest");
     assert!(matches!(
@@ -140,4 +141,57 @@ async fn register_login_refresh_reuse_and_logout() {
         .exec(&migrator_db)
         .await
         .expect("cleanup guest");
+}
+
+#[tokio::test]
+#[ignore = "requires DATABASE_URL, RASKOL_AUTH_DATABASE_URL and REDIS_URL"]
+async fn logout_revokes_the_access_token_before_it_expires() {
+    let auth_db = connect_env("RASKOL_AUTH_DATABASE_URL").await;
+    let redis_url = std::env::var("REDIS_URL").expect("REDIS_URL must be set");
+    let cache = raskol_cache::CacheClient::connect(&redis_url)
+        .await
+        .expect("redis");
+
+    let issuer = AccessTokenIssuer::new(test_keys(), "raskol-test", "api", 600).expect("issuer");
+    let service = AuthService::new(
+        auth_db,
+        PasswordHasher::new().expect("hasher"),
+        issuer,
+        3_600,
+    )
+    .expect("service")
+    .with_cache(cache);
+
+    let handle = unique_handle();
+    let email = format!("{handle}@example.test");
+    let password = "correct horse battery staple";
+
+    service
+        .register(RegisterInput {
+            email: &email,
+            handle: &handle,
+            password,
+            display_name: "Revocation Test",
+        })
+        .await
+        .expect("register");
+
+    let LoginOutcome::Session(session) = service.login(&email, password).await.expect("login")
+    else {
+        panic!("login must return a session");
+    };
+
+    service
+        .verify_access(&session.access_token)
+        .await
+        .expect("token is valid before logout");
+
+    service
+        .logout(Some(&session.access_token), &session.refresh_token)
+        .await
+        .expect("logout");
+
+    let after_logout = service.verify_access(&session.access_token).await;
+    assert!(matches!(after_logout, Err(AuthError::InvalidToken)));
+    assert!(service.refresh(&session.refresh_token).await.is_err());
 }

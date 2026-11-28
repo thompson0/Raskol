@@ -41,7 +41,7 @@ pub async fn list(
     State(state): State<AppState>,
     headers: HeaderMap,
 ) -> Result<Json<RelationshipList>, ApiError> {
-    let (claims, trace) = authenticated(&state, &headers)?;
+    let (claims, trace) = authenticated(&state, &headers).await?;
     let db = app_db(&state, &trace)?;
     let tx = raskol_store::transaction_for_user(db, claims.sub, &trace)
         .await
@@ -138,7 +138,7 @@ pub async fn upsert(
     Path(raw_id): Path<String>,
     Json(request): Json<RelationshipUpdateRequest>,
 ) -> Result<StatusCode, ApiError> {
-    let (claims, trace) = authenticated(&state, &headers)?;
+    let (claims, trace) = authenticated(&state, &headers).await?;
     let target_id =
         Uuid::parse_str(&raw_id).map_err(|_| ApiError::invalid_input("invalid user id", &trace))?;
     if target_id == claims.sub {
@@ -302,7 +302,7 @@ pub async fn delete(
     headers: HeaderMap,
     Path(raw_id): Path<String>,
 ) -> Result<StatusCode, ApiError> {
-    let (claims, trace) = authenticated(&state, &headers)?;
+    let (claims, trace) = authenticated(&state, &headers).await?;
     let target_id =
         Uuid::parse_str(&raw_id).map_err(|_| ApiError::invalid_input("invalid user id", &trace))?;
     if target_id == claims.sub {

@@ -133,6 +133,9 @@ async fn build_auth_service(
 
     let mut service = AuthService::new(auth_db, passwords, issuer, config.auth.refresh_ttl_secs)
         .context("failed to build auth service")?;
+    if let Some(cache) = cache {
+        service = service.with_cache(cache.clone());
+    }
     if let Some(mfa) = mfa {
         service = service.with_mfa(mfa);
     }

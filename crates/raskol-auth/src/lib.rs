@@ -69,6 +69,9 @@ pub enum AuthError {
     #[error("invalid key material: {0}")]
     InvalidKey(String),
 
+    #[error("cache error: {0}")]
+    Cache(#[from] raskol_cache::CacheError),
+
     #[error("system clock is unavailable")]
     Clock,
 }

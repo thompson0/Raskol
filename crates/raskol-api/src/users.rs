@@ -28,7 +28,7 @@ pub async fn patch_me(
     headers: HeaderMap,
     Json(request): Json<UpdateProfileRequest>,
 ) -> Result<Json<SelfUser>, ApiError> {
-    let (claims, trace) = authenticated(&state, &headers)?;
+    let (claims, trace) = authenticated(&state, &headers).await?;
     validate_profile_update(&request, &trace)?;
 
     let db = app_db(&state, &trace)?;
@@ -82,7 +82,7 @@ pub async fn get_user(
     headers: HeaderMap,
     Path(raw_id): Path<String>,
 ) -> Result<Json<UserProfile>, ApiError> {
-    let (claims, trace) = authenticated(&state, &headers)?;
+    let (claims, trace) = authenticated(&state, &headers).await?;
     let user_id =
         Uuid::parse_str(&raw_id).map_err(|_| ApiError::invalid_input("invalid user id", &trace))?;
 

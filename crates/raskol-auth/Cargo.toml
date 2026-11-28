@@ -24,6 +24,7 @@ thiserror.workspace = true
 tokio.workspace = true
 totp-rs.workspace = true
 uuid.workspace = true
+tracing.workspace = true
 
 [dev-dependencies]
 ed25519-dalek = { version = "3", features = ["pkcs8", "pem"] }

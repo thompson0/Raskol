@@ -27,7 +27,7 @@ pub async fn enroll(
     State(state): State<AppState>,
     headers: HeaderMap,
 ) -> Result<Json<TotpEnrollResponse>, ApiError> {
-    let (claims, trace) = authenticated(&state, &headers)?;
+    let (claims, trace) = authenticated(&state, &headers).await?;
     let auth = auth_service(&state, &trace)?;
 
     let enrollment = auth
@@ -60,7 +60,7 @@ pub async fn confirm(
     headers: HeaderMap,
     Json(request): Json<TotpConfirmRequest>,
 ) -> Result<Json<RecoveryCodesResponse>, ApiError> {
-    let (claims, trace) = authenticated(&state, &headers)?;
+    let (claims, trace) = authenticated(&state, &headers).await?;
     let auth = auth_service(&state, &trace)?;
 
     let codes = auth
@@ -122,7 +122,7 @@ pub async fn disable(
     headers: HeaderMap,
     Json(request): Json<MfaReauthRequest>,
 ) -> Result<StatusCode, ApiError> {
-    let (claims, trace) = authenticated(&state, &headers)?;
+    let (claims, trace) = authenticated(&state, &headers).await?;
     let auth = auth_service(&state, &trace)?;
 
     auth.disable_mfa(claims.sub, &request.password, &request.code)
@@ -150,7 +150,7 @@ pub async fn recovery_codes(
     headers: HeaderMap,
     Json(request): Json<MfaReauthRequest>,
 ) -> Result<Json<RecoveryCodesResponse>, ApiError> {
-    let (claims, trace) = authenticated(&state, &headers)?;
+    let (claims, trace) = authenticated(&state, &headers).await?;
     let auth = auth_service(&state, &trace)?;
 
     let codes = auth
