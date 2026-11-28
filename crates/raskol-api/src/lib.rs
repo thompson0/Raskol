@@ -89,6 +89,14 @@ pub fn build_router(state: AppState) -> Router {
             "/v1/auth/verify-email/request",
             post(auth::request_verification),
         )
+        .route(
+            "/v1/auth/password-reset",
+            post(auth::request_password_reset),
+        )
+        .route(
+            "/v1/auth/password-reset/confirm",
+            post(auth::confirm_password_reset),
+        )
         .route("/v1/auth/mfa/totp/enroll", post(mfa::enroll))
         .route("/v1/auth/mfa/totp/confirm", post(mfa::confirm))
         .route("/v1/auth/mfa/verify", post(mfa::verify))

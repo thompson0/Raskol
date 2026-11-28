@@ -20,7 +20,7 @@
 - [x] Refresh opaco rotativo + família + revogação
 - [x] Logout e denylist `revoked:{jti}` (família de refresh + access token no Redis)
 - [x] Verificação de e-mail (token 24 h, uso único)
-- [ ] Reset de senha (token 1 h, uso único)
+- [x] Reset de senha (token 1 h, uso único)
 - [~] Rate limit: login e registro (reset e reenvio entram com os endpoints de e-mail)
 
 ## Perfil e social
@@ -60,7 +60,7 @@
 
 - [ ] SES configurado (sandbox → produção)
 - [x] Template de verificação (pt-BR)
-- [ ] Template de reset (pt-BR)
+- [x] Template de reset (pt-BR)
 - [ ] Bounce/complaint registrados
 
 ## Operação

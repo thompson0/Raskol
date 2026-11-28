@@ -32,6 +32,8 @@ use crate::routes;
         crate::auth::logout,
         crate::auth::verify_email,
         crate::auth::request_verification,
+        crate::auth::request_password_reset,
+        crate::auth::confirm_password_reset,
         crate::auth::me,
         crate::mfa::enroll,
         crate::mfa::confirm,

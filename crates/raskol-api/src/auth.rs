@@ -10,8 +10,9 @@ use raskol_auth::{AccessClaims, AuthError, AuthService, LoginOutcome, RegisterIn
 use raskol_obs::TRACE_ID_HEADER;
 use raskol_protocol::{
     AuthSession, ErrorCode, GuestRequest, LoginRequest, LoginResponse, LogoutRequest,
-    ProblemDetails, RefreshRequest, RegisterRequest, RegisterResponse, ResendVerificationRequest,
-    SelfUser, TokenPair, VerifyEmailRequest,
+    PasswordResetConfirmRequest, PasswordResetRequest, ProblemDetails, RefreshRequest,
+    RegisterRequest, RegisterResponse, ResendVerificationRequest, SelfUser, TokenPair,
+    VerifyEmailRequest,
 };
 use raskol_store::entities::users;
 
@@ -291,6 +292,67 @@ pub async fn request_verification(
 
     let auth = auth_service(&state, &trace)?;
     auth.request_email_verification_for(&request.email)
+        .await
+        .map_err(|err| map_auth_error(err, &trace))?;
+
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// Requests a password-reset link. Always 204, so it cannot be used to discover
+/// which addresses have accounts.
+#[utoipa::path(
+    post,
+    path = "/v1/auth/password-reset",
+    tag = "auth",
+    request_body = PasswordResetRequest,
+    responses(
+        (status = 204, description = "Request accepted"),
+        (status = 429, description = "Rate limited", body = ProblemDetails)
+    )
+)]
+pub async fn request_password_reset(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(request): Json<PasswordResetRequest>,
+) -> Result<StatusCode, ApiError> {
+    let trace = trace_id(&headers);
+    rate_limit::check(
+        &state,
+        rate_limit::PASSWORD_RESET_PER_EMAIL,
+        &request.email,
+        &trace,
+    )
+    .await?;
+
+    let auth = auth_service(&state, &trace)?;
+    auth.request_password_reset(&request.email)
+        .await
+        .map_err(|err| map_auth_error(err, &trace))?;
+
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// Consumes a reset token, replaces the password and ends every session.
+#[utoipa::path(
+    post,
+    path = "/v1/auth/password-reset/confirm",
+    tag = "auth",
+    request_body = PasswordResetConfirmRequest,
+    responses(
+        (status = 204, description = "Password changed"),
+        (status = 400, description = "Invalid input", body = ProblemDetails),
+        (status = 401, description = "Invalid or expired token", body = ProblemDetails)
+    )
+)]
+pub async fn confirm_password_reset(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(request): Json<PasswordResetConfirmRequest>,
+) -> Result<StatusCode, ApiError> {
+    let trace = trace_id(&headers);
+    let auth = auth_service(&state, &trace)?;
+
+    auth.confirm_password_reset(&request.token, &request.password)
         .await
         .map_err(|err| map_auth_error(err, &trace))?;
 
