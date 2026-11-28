@@ -3,12 +3,14 @@
 pub mod auth;
 pub mod error;
 pub mod openapi;
+pub mod relationships;
 pub mod routes;
+pub mod users;
 
 use std::sync::Arc;
 
 use axum::Router;
-use axum::routing::{get, post};
+use axum::routing::{get, post, put};
 use drocsid_auth::AuthService;
 use drocsid_cache::CacheClient;
 use drocsid_config::AppConfig;
@@ -29,6 +31,23 @@ pub struct AppState {
     pub auth: Option<Arc<AuthService>>,
     pub cache: Option<CacheClient>,
     pub metrics: PrometheusHandle,
+}
+
+/// Returns the application database pool or a 503 problem.
+pub(crate) fn app_db<'a>(
+    state: &'a AppState,
+    trace: &str,
+) -> Result<&'a DatabaseConnection, ApiError> {
+    state
+        .db
+        .as_ref()
+        .ok_or_else(|| ApiError::service_unavailable("database is not configured", trace))
+}
+
+/// Maps storage failures to a generic 500 without leaking query details.
+pub(crate) fn map_store_error(_error: drocsid_store::StoreError, trace: &str) -> ApiError {
+    tracing::error!(trace_id = trace, "store operation failed");
+    ApiError::internal(trace)
 }
 
 /// Builds the Axum router with health, readiness, metrics, version, and OpenAPI routes,
@@ -61,7 +80,13 @@ pub fn build_router(state: AppState) -> Router {
         .route("/v1/auth/guest", post(auth::guest))
         .route("/v1/auth/refresh", post(auth::refresh))
         .route("/v1/auth/logout", post(auth::logout))
-        .route("/v1/users/@me", get(auth::me))
+        .route("/v1/users/@me", get(auth::me).patch(users::patch_me))
+        .route("/v1/users/{id}", get(users::get_user))
+        .route("/v1/relationships", get(relationships::list))
+        .route(
+            "/v1/relationships/{user_id}",
+            put(relationships::upsert).delete(relationships::delete),
+        )
         .with_state(state)
         .layer(PropagateRequestIdLayer::new(TRACE_ID_HEADER.clone()))
         .layer(trace_layer)

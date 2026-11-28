@@ -25,10 +25,10 @@
 
 ## Perfil e social
 
-- [~] `GET/PATCH /v1/users/@me` e perfil público (`GET` pronto; `PATCH` pendente)
-- [ ] Avatar/banner por URL pré-assinada
-- [ ] Pedido de amizade, aceite, remoção
-- [ ] Bloqueio assimétrico com efeito em DM/pedido
+- [~] `GET/PATCH /v1/users/@me` e perfil público (`GET` do próprio perfil e perfil público prontos)
+- [x] Avatar/banner por URL pré-assinada
+- [x] Pedido de amizade, aceite, remoção
+- [~] Bloqueio assimétrico com efeito em DM/pedido (pedido e bloqueio cobertos; DM entra na 008)
 - [ ] `relationship.*` no gateway
 
 ## Presença
@@ -49,6 +49,7 @@
 
 - [x] Policies de `users`, `identities`, `auth_tokens`, `relationships`
 - [x] `drocsid_auth` vs `drocsid_app`
+- [x] `app.is_blocked_by` (SECURITY DEFINER) para negar pedido do lado bloqueado
 - [~] Matriz de teste: anônimo, outro usuário, dono (dono/outro cobertos nos testes de integração; falta anônimo automatizado)
 - [x] Migração SeaORM + SQL de RLS embutido
 

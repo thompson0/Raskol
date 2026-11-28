@@ -130,6 +130,8 @@ cria uma sessão nova.
 
 **Paginação:** cursor `before`/`after` + `limit ≤ 100`; nunca `offset`. Ordem por UUIDv7.
 **Idempotência:** `nonce` nas mensagens; `Idempotency-Key` nas escritas REST.
+**Relações:** `PUT` com `kind=friend` envia pedido ou aceita um recebido; `kind=blocked` bloqueia;
+`DELETE` remove amizade, cancela pedido ou desbloqueia.
 **Erros:** `application/problem+json` com `type`, `title`, `status`, `detail`, `trace_id`, `code`,
 `retry_after_ms?`.
 **Upload:** binário nunca passa pela API; URL pré-assinada, limite por tipo informado pelo servidor.

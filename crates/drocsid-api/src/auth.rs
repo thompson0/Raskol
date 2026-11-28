@@ -5,7 +5,7 @@ use std::sync::Arc;
 use axum::Json;
 use axum::extract::State;
 use axum::http::{HeaderMap, StatusCode, header};
-use drocsid_auth::{AuthError, AuthService, RegisterInput};
+use drocsid_auth::{AccessClaims, AuthError, AuthService, RegisterInput};
 use drocsid_obs::TRACE_ID_HEADER;
 use drocsid_protocol::{
     AuthSession, GuestRequest, LoginRequest, LogoutRequest, ProblemDetails, RefreshRequest,
@@ -206,7 +206,22 @@ fn auth_service<'a>(state: &'a AppState, trace: &str) -> Result<&'a Arc<AuthServ
         .ok_or_else(|| ApiError::service_unavailable("auth is not configured", trace))
 }
 
-fn trace_id(headers: &HeaderMap) -> String {
+/// Extracts and verifies the bearer token, returning claims and the trace id.
+pub(crate) fn authenticated(
+    state: &AppState,
+    headers: &HeaderMap,
+) -> Result<(AccessClaims, String), ApiError> {
+    let trace = trace_id(headers);
+    let auth = auth_service(state, &trace)?;
+    let token = bearer_token(headers)
+        .ok_or_else(|| ApiError::unauthorized("missing bearer token", &trace))?;
+    let claims = auth
+        .verify_access(token)
+        .map_err(|err| map_auth_error(err, &trace))?;
+    Ok((claims, trace))
+}
+
+pub(crate) fn trace_id(headers: &HeaderMap) -> String {
     headers
         .get(&TRACE_ID_HEADER)
         .and_then(|value| value.to_str().ok())
@@ -223,7 +238,7 @@ fn bearer_token(headers: &HeaderMap) -> Option<&str> {
     Some(token)
 }
 
-fn to_self_user(user: &users::Model, email_verified: bool) -> SelfUser {
+pub(crate) fn to_self_user(user: &users::Model, email_verified: bool) -> SelfUser {
     SelfUser {
         id: user.id,
         handle: user.handle.clone(),
