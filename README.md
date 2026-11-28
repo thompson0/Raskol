@@ -23,7 +23,7 @@ Uma spec por funcionalidade. `plan.md` e `tasks.md` são criados **ao iniciar** 
 | 003 | [voice](./specs/003-voice/spec.md) | voz em canal/DM, PTT, áudio, dispositivos | M2 | backlog |
 | 004 | [video-camera](./specs/004-video-camera/spec.md) | câmera, grade, foco, assinatura seletiva | M2 | backlog |
 | 005 | [screen-share](./specs/005-screen-share/spec.md) | compartilhar tela/janela, presets, assistir | M1–M2 | backlog |
-| 006 | [game-streaming](./specs/006-game-streaming/spec.md) | jogo com 1 clique, áudio por processo, clipes | M5 | backlog |
+| 006 | [game-streaming](./specs/006-game-streaming/spec.md) | jogo com 1 clique, áudio por processo | M5 | backlog |
 | 007 | [community](./specs/007-community/spec.md) | servidores, canais, papéis, convites, moderação | M3 | backlog |
 | 008 | [messaging](./specs/008-messaging/spec.md) | chat de canal/DM/sala, anexos, leitura | M3 | backlog |
 | 009 | [desktop-client](./specs/009-desktop-client/spec.md) | shell Tauri, bandeja, updater, settings, i18n | M0–M4 | backlog |

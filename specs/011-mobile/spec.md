@@ -17,7 +17,7 @@ App React Native com chat, voz, vídeo e **assistir** transmissões, chamada na 
 **Dentro:** Android (primeiro) e iOS, login, comunidades/canais, chat, voz, câmera, assistir
 transmissões, CallKit/ConnectionService, background audio, push.
 
-**Fora:** transmitir a tela do celular (MOB-03), clipes, modo jogo.
+**Fora:** transmitir a tela do celular (MOB-03), modo jogo.
 
 ## Requisitos
 
