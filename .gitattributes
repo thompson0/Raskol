@@ -1,0 +1,23 @@
+# The project is developed on Linux and WSL; VSCode on Windows was saving
+# shell scripts with CRLF, which made every line look changed and blocked
+# `git checkout` with "local changes would be overwritten".
+#
+# Normalise line endings in the repository and on checkout.
+* text=auto eol=lf
+
+*.sh      text eol=lf
+*.rs      text eol=lf
+*.toml    text eol=lf
+*.md      text eol=lf
+*.json    text eol=lf
+*.yml     text eol=lf
+*.sql     text eol=lf
+*.example text eol=lf
+
+# Binary assets keep their bytes.
+*.png     binary
+*.jpg     binary
+*.jpeg    binary
+*.webp    binary
+*.pem     binary
+*.der     binary
