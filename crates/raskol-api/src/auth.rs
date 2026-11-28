@@ -252,7 +252,7 @@ pub(crate) fn to_self_user(user: &users::Model, email_verified: bool) -> SelfUse
     }
 }
 
-fn map_auth_error(error: AuthError, trace: &str) -> ApiError {
+pub(crate) fn map_auth_error(error: AuthError, trace: &str) -> ApiError {
     match error {
         AuthError::InvalidCredentials => ApiError::invalid_credentials(trace),
         AuthError::InvalidInput(field) => {

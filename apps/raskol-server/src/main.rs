@@ -67,6 +67,7 @@ async fn main() -> anyhow::Result<()> {
         db,
         auth,
         cache,
+        gateway: raskol_gateway::GatewayHub::default(),
         metrics,
     };
 

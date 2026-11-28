@@ -30,4 +30,24 @@ impl CacheClient {
         let _: String = conn.ping().await?;
         Ok(())
     }
+
+    /// Sets a key with a TTL in seconds.
+    pub async fn set_ex(&self, key: &str, value: &str, ttl_secs: u64) -> Result<(), CacheError> {
+        let mut conn = self.manager.clone();
+        let _: () = conn.set_ex(key, value, ttl_secs).await?;
+        Ok(())
+    }
+
+    /// Reads a key, returning `None` when it does not exist.
+    pub async fn get(&self, key: &str) -> Result<Option<String>, CacheError> {
+        let mut conn = self.manager.clone();
+        Ok(conn.get(key).await?)
+    }
+
+    /// Deletes a key.
+    pub async fn del(&self, key: &str) -> Result<(), CacheError> {
+        let mut conn = self.manager.clone();
+        let _: i64 = conn.del(key).await?;
+        Ok(())
+    }
 }

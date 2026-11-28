@@ -33,11 +33,12 @@
 
 ## Presença
 
-- [ ] `presence.set` + `presence.updated`
-- [ ] TTL 60 s e reconciliação
+- [x] `/v1/gateway` autenticado + `session.ready`
+- [x] `presence.set` + `presence.updated`
+- [~] TTL 60 s e reconciliação (TTL no Redis pronto; reconciliação/snapshot pendente)
 - [ ] Inatividade pelo SO
-- [ ] `invisible` / `dnd` / `idle`
-- [ ] Assinatura preguiçosa (`subscribe`)
+- [x] `invisible` / `dnd` / `idle`
+- [~] Assinatura preguiçosa (`subscribe`) (hoje o hub faz broadcast para todos)
 
 ## Store
 

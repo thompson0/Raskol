@@ -3036,9 +3036,12 @@ dependencies = [
  "raskol-cache",
  "raskol-config",
  "raskol-domain",
+ "raskol-gateway",
  "raskol-obs",
  "raskol-protocol",
  "raskol-store",
+ "serde",
+ "serde_json",
  "tokio",
  "tower",
  "tower-http 0.7.1",
@@ -3119,7 +3122,9 @@ dependencies = [
 name = "raskol-gateway"
 version = "0.1.0"
 dependencies = [
- "thiserror",
+ "raskol-protocol",
+ "tokio",
+ "uuid",
 ]
 
 [[package]]
@@ -3179,6 +3184,7 @@ dependencies = [
  "raskol-auth",
  "raskol-cache",
  "raskol-config",
+ "raskol-gateway",
  "raskol-obs",
  "raskol-protocol",
  "raskol-store",
