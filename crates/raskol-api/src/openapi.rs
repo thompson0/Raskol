@@ -30,6 +30,8 @@ use crate::routes;
         crate::auth::guest,
         crate::auth::refresh,
         crate::auth::logout,
+        crate::auth::verify_email,
+        crate::auth::request_verification,
         crate::auth::me,
         crate::mfa::enroll,
         crate::mfa::confirm,

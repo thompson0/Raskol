@@ -84,6 +84,11 @@ pub fn build_router(state: AppState) -> Router {
         .route("/v1/auth/guest", post(auth::guest))
         .route("/v1/auth/refresh", post(auth::refresh))
         .route("/v1/auth/logout", post(auth::logout))
+        .route("/v1/auth/verify-email", post(auth::verify_email))
+        .route(
+            "/v1/auth/verify-email/request",
+            post(auth::request_verification),
+        )
         .route("/v1/auth/mfa/totp/enroll", post(mfa::enroll))
         .route("/v1/auth/mfa/totp/confirm", post(mfa::confirm))
         .route("/v1/auth/mfa/verify", post(mfa::verify))

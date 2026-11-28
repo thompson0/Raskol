@@ -56,6 +56,12 @@ pub struct VerifyEmailRequest {
     pub token: String,
 }
 
+/// Asks for another verification link. The response is always generic.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema, JsonSchema, TS)]
+pub struct ResendVerificationRequest {
+    pub email: String,
+}
+
 /// Password reset request payload. The response is always generic.
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema, JsonSchema, TS)]
 pub struct PasswordResetRequest {
