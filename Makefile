@@ -1,4 +1,4 @@
-.PHONY: up down migrate test gen-contracts check-contracts fmt lint run mock dev-keys mfa-key
+.PHONY: up down migrate test gen-contracts check-contracts fmt lint run mock dev dev-keys mfa-key
 
 ifneq (,$(wildcard .env))
 include .env
@@ -33,6 +33,9 @@ lint:
 
 run:
 	cargo run -p raskol-server
+
+dev:
+	./scripts/dev.sh
 
 mock:
 	cargo run -p raskol-dev-server
