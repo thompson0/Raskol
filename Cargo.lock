@@ -3285,6 +3285,7 @@ dependencies = [
 name = "raskol-rtc"
 version = "0.1.0"
 dependencies = [
+ "socket2",
  "str0m",
  "thiserror",
 ]
