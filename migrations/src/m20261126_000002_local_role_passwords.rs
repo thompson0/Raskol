@@ -1,7 +1,7 @@
 //! Applies local development passwords to the RLS roles created by the bootstrap migration.
 //!
-//! Passwords never live in the repository: they come from `DROCSID_APP_PASSWORD` and
-//! `DROCSID_AUTH_PASSWORD` when present, so `make migrate` (which loads `.env`) can prepare a
+//! Passwords never live in the repository: they come from `RASKOL_APP_PASSWORD` and
+//! `RASKOL_AUTH_PASSWORD` when present, so `make migrate` (which loads `.env`) can prepare a
 //! local database. In CI and production the migration is a no-op; there, passwords are managed
 //! out of band, as `docs/data-model.md` requires.
 
@@ -13,8 +13,8 @@ pub struct Migration;
 #[async_trait::async_trait]
 impl MigrationTrait for Migration {
     async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
-        set_role_password(manager, "drocsid_app", "DROCSID_APP_PASSWORD").await?;
-        set_role_password(manager, "drocsid_auth", "DROCSID_AUTH_PASSWORD").await?;
+        set_role_password(manager, "raskol_app", "RASKOL_APP_PASSWORD").await?;
+        set_role_password(manager, "raskol_auth", "RASKOL_AUTH_PASSWORD").await?;
         Ok(())
     }
 
@@ -40,8 +40,8 @@ async fn set_role_password(
     // `standard_conforming_strings` is on by default; doubling single quotes is enough.
     let quoted = password.replace('\'', "''");
     let sql = match role {
-        "drocsid_app" => format!("ALTER ROLE drocsid_app PASSWORD '{quoted}'"),
-        "drocsid_auth" => format!("ALTER ROLE drocsid_auth PASSWORD '{quoted}'"),
+        "raskol_app" => format!("ALTER ROLE raskol_app PASSWORD '{quoted}'"),
+        "raskol_auth" => format!("ALTER ROLE raskol_auth PASSWORD '{quoted}'"),
         _ => return Ok(()),
     };
 

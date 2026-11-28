@@ -5,7 +5,7 @@
 
 ## Contrato
 
-- [x] DTOs de auth, perfil e relações em `drocsid-protocol`
+- [x] DTOs de auth, perfil e relações em `raskol-protocol`
 - [x] OpenAPI + schemas WS + tipos TS gerados
 - [~] Fixtures: `session.ready`, `presence.updated`, `relationship.*` (falta `relationship.*`)
 - [x] Códigos de erro: `invalid_credentials`, `email_not_verified`, `rate_limited`
@@ -43,12 +43,12 @@
 
 - [x] Entidades SeaORM de `users`, `identities`, `auth_tokens` e `relationships`
 - [x] Repositórios com projeção pública (sem e-mail) e update restrito às colunas do app
-- [x] Testes de integração com `drocsid_migrator` e `drocsid_app` (rodam com `--ignored`)
+- [x] Testes de integração com `raskol_migrator` e `raskol_app` (rodam com `--ignored`)
 
 ## RLS e dados
 
 - [x] Policies de `users`, `identities`, `auth_tokens`, `relationships`
-- [x] `drocsid_auth` vs `drocsid_app`
+- [x] `raskol_auth` vs `raskol_app`
 - [x] `app.is_blocked_by` (SECURITY DEFINER) para negar pedido do lado bloqueado
 - [~] Matriz de teste: anônimo, outro usuário, dono (dono/outro cobertos nos testes de integração; falta anônimo automatizado)
 - [x] Migração SeaORM + SQL de RLS embutido

@@ -1,20 +1,20 @@
 [workspace]
 resolver = "3"
 members = [
-    "crates/drocsid-protocol",
-    "crates/drocsid-domain",
-    "crates/drocsid-config",
-    "crates/drocsid-store",
-    "crates/drocsid-cache",
-    "crates/drocsid-auth",
-    "crates/drocsid-obs",
-    "crates/drocsid-rtc",
-    "crates/drocsid-sfu",
-    "crates/drocsid-signaling",
-    "crates/drocsid-gateway",
-    "crates/drocsid-api",
-    "crates/drocsid-testkit",
-    "apps/drocsid-server",
+    "crates/raskol-protocol",
+    "crates/raskol-domain",
+    "crates/raskol-config",
+    "crates/raskol-store",
+    "crates/raskol-cache",
+    "crates/raskol-auth",
+    "crates/raskol-obs",
+    "crates/raskol-rtc",
+    "crates/raskol-sfu",
+    "crates/raskol-signaling",
+    "crates/raskol-gateway",
+    "crates/raskol-api",
+    "crates/raskol-testkit",
+    "apps/raskol-server",
     "tools/dev-server",
     "migrations",
     "xtask",
@@ -35,15 +35,15 @@ expect_used = "deny"
 panic = "deny"
 
 [workspace.dependencies]
-drocsid-protocol = { path = "crates/drocsid-protocol", version = "0.1.0" }
-drocsid-domain = { path = "crates/drocsid-domain", version = "0.1.0" }
-drocsid-config = { path = "crates/drocsid-config", version = "0.1.0" }
-drocsid-store = { path = "crates/drocsid-store", version = "0.1.0" }
-drocsid-cache = { path = "crates/drocsid-cache", version = "0.1.0" }
-drocsid-auth = { path = "crates/drocsid-auth", version = "0.1.0" }
-drocsid-obs = { path = "crates/drocsid-obs", version = "0.1.0" }
-drocsid-rtc = { path = "crates/drocsid-rtc", version = "0.1.0" }
-drocsid-api = { path = "crates/drocsid-api", version = "0.1.0" }
+raskol-protocol = { path = "crates/raskol-protocol", version = "0.1.0" }
+raskol-domain = { path = "crates/raskol-domain", version = "0.1.0" }
+raskol-config = { path = "crates/raskol-config", version = "0.1.0" }
+raskol-store = { path = "crates/raskol-store", version = "0.1.0" }
+raskol-cache = { path = "crates/raskol-cache", version = "0.1.0" }
+raskol-auth = { path = "crates/raskol-auth", version = "0.1.0" }
+raskol-obs = { path = "crates/raskol-obs", version = "0.1.0" }
+raskol-rtc = { path = "crates/raskol-rtc", version = "0.1.0" }
+raskol-api = { path = "crates/raskol-api", version = "0.1.0" }
 
 anyhow = "1"
 argon2 = "0.6"

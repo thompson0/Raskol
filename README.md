@@ -1,4 +1,4 @@
-# Drocsid
+# Raskol
 
 Plataforma de comunicação em tempo real para jogadores: **comunidades, canais de texto e voz, DMs,
 amigos, vídeo e transmissão de jogos**. Diferencial: transmissão em 1080p60 (depois 1440p60/4K60)
@@ -49,7 +49,7 @@ Uma spec por funcionalidade. `plan.md` e `tasks.md` são criados **ao iniciar** 
 make up              # Postgres, Redis, MinIO e coturn (healthy)
 make migrate         # aplica a migração de bootstrap (schemas, funções, RLS)
 make dev-keys        # gera as chaves Ed25519 locais em config/ (ignorado pelo git)
-make run             # drocsid-server em :8080
+make run             # raskol-server em :8080
 make test            # cargo nextest run --workspace
 make gen-contracts   # regenera contracts/ e packages/contracts/src
 make lint            # fmt + clippy -D warnings
@@ -58,7 +58,7 @@ make lint            # fmt + clippy -D warnings
 Frontend sem backend:
 
 ```bash
-cargo run -p drocsid-dev-server   # mock REST + gateway WS em :8787
+cargo run -p raskol-dev-server   # mock REST + gateway WS em :8787
 # abra http://127.0.0.1:8787/ para o harness
 ```
 
@@ -124,7 +124,7 @@ Plataformas: **Windows → mobile → Linux → macOS**.
 
 ```text
 crates/            # backend: domain, protocol, store, cache, auth, sfu, gateway, ...
-apps/drocsid-server/
+apps/raskol-server/
 migrations/        # SeaORM Migrator (schema em Rust)
 contracts/         # gerado e commitado (OpenAPI + schemas WS + fixtures)
 client/            # workspace próprio: desktop (Tauri), mobile (RN), crates nativos

@@ -13,7 +13,7 @@ down:
 	docker compose down
 
 migrate:
-	cargo run -p drocsid-migration -- up
+	cargo run -p raskol-migration -- up
 
 test:
 	cargo nextest run --workspace
@@ -32,10 +32,10 @@ lint:
 	cargo clippy --workspace --all-targets -- -D warnings
 
 run:
-	cargo run -p drocsid-server
+	cargo run -p raskol-server
 
 mock:
-	cargo run -p drocsid-dev-server
+	cargo run -p raskol-dev-server
 
 dev-keys:
 	mkdir -p config

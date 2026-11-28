@@ -6,9 +6,9 @@ negócio, nenhuma persistência e nenhum token real.
 ## Rodar
 
 ```bash
-cargo run -p drocsid-dev-server
+cargo run -p raskol-dev-server
 # padrão: http://127.0.0.1:8787
-DROCSID_MOCK_PORT=9000 cargo run -p drocsid-dev-server
+RASKOL_MOCK_PORT=9000 cargo run -p raskol-dev-server
 ```
 
 O harness do frontend é servido na raiz: <http://127.0.0.1:8787/>.
@@ -21,7 +21,7 @@ O harness do frontend é servido na raiz: <http://127.0.0.1:8787/>.
 | `GET /readyz` | `ready` com dependências `not_configured` |
 | `GET /version` | versão do binário e `protocol_version` |
 | `GET /metrics` | Prometheus |
-| `GET /openapi.json` | mesmo documento do `drocsid-server` |
+| `GET /openapi.json` | mesmo documento do `raskol-server` |
 | `GET /v1/users/@me` | usuário fictício (`UserSummary`) |
 | `GET /v1/ice` | servidores ICE de exemplo |
 | `WS /v1/gateway` | envia `session.ready`; responde `ping` → `pong`; demais tipos → `error` |

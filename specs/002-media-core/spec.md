@@ -60,7 +60,7 @@ assinante, TURN fallback, reconexão com ICE restart.
 
 | Risco | Mitigação |
 |---|---|
-| `str0m` 0.x mudar API | pin exato + `drocsid-rtc` |
+| `str0m` 0.x mudar API | pin exato + `raskol-rtc` |
 | Frame mode não escalar | spike S3; RTP mode atrás da mesma trait |
 | WebView2 não capturar (S1) | spike S1; captura nativa antecipada |
 | Tempestade de PLI | dedupe global + FIR fallback |

@@ -22,4 +22,4 @@ AS $$
 $$;
 
 REVOKE ALL ON FUNCTION app.is_blocked_by(uuid) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION app.is_blocked_by(uuid) TO drocsid_app;
+GRANT EXECUTE ON FUNCTION app.is_blocked_by(uuid) TO raskol_app;

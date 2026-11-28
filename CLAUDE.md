@@ -1,4 +1,4 @@
-# Drocsid
+# Raskol
 
 Plataforma de comunicação em tempo real para gamers (comunidades, chat, voz, vídeo, compartilhamento de tela e transmissão de jogos), com foco em baixa latência, baixo consumo de CPU, memória e rede enquanto um jogo está rodando, e custo de egress baixo no servidor. Projeto de portfólio entre amigos.
 

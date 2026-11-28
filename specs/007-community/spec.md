@@ -27,7 +27,7 @@ papéis com cor e permissões básicas, expulsar/banir, apagar mensagem, silenci
 | RF-02 | Canais texto/voz + categorias + ordem | arrastar com permissão |
 | RF-03 | Papéis e permissões (bitmask) | cálculo no servidor |
 | RF-04 | Moderação básica | efeito imediato |
-| RF-05 | Deep link de convite | `drocsid://invite/...` |
+| RF-05 | Deep link de convite | `raskol://invite/...` |
 | RNF-01 | Limite de membros/canais | 500 / 200 (provisório) |
 | RNF-02 | Ordenação transacional | sem “pular” durante drag |
 | RNF-03 | Permissão consistente | fixtures iguais back/front |

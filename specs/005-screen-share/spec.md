@@ -15,7 +15,7 @@ espectadores e parada que libera a captura imediatamente.
 ## Escopo
 
 **Dentro:** compartilhar tela/janela, seletor com miniaturas, presets (720p30, 1080p30, 1080p60,
-1440p60), exclusão do próprio Drocsid, indicador, pausa/retomada, contagem de espectadores, assistir
+1440p60), exclusão do próprio Raskol, indicador, pausa/retomada, contagem de espectadores, assistir
 várias transmissões, escolha de qualidade.
 
 **Fora:** captura nativa com encoder próprio (006), clipes (006), PiP (V1), HDR.
@@ -38,7 +38,7 @@ várias transmissões, escolha de qualidade.
 
 - [ ] Começar a transmitir leva ≤ 2 cliques após abrir o seletor.
 - [ ] Parar libera a captura imediatamente (sem processo pendurado).
-- [ ] Tela inteira não mostra o próprio Drocsid.
+- [ ] Tela inteira não mostra o próprio Raskol.
 - [ ] Espectador escolhe qualidade; “auto” muda de camada sem travar.
 - [ ] Assistir 3 transmissões mantém o áudio de cada uma controlável.
 - [ ] Track de tela tem `source=screen` e o áudio do sistema `source=screen_audio`.

@@ -1,0 +1,13 @@
+[package]
+name = "raskol-testkit"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+raskol-store.workspace = true
+sea-orm.workspace = true
+uuid.workspace = true

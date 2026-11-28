@@ -1,4 +1,4 @@
-# Drocsid — Modelo de dados
+# Raskol — Modelo de dados
 
 > **Status:** draft para revisão · **Última atualização:** 2026-11-19
 > **Escopo:** Postgres 17+ · RLS obrigatório em **todas** as tabelas de produto.
@@ -37,19 +37,19 @@ quando o dado é de usuário.
 
 | Papel | Login | RLS | Uso |
 |---|---|---|---|
-| `drocsid_migrator` | sim | **BYPASSRLS** | dono das tabelas; só migração/DDL |
-| `drocsid_definer` | não | **BYPASSRLS** | dono das funções `SECURITY DEFINER` |
-| `drocsid_app` | sim | aplica | pool da API + gateway + sinalização |
-| `drocsid_auth` | sim | aplica | login, identidades, tokens de auth |
-| `drocsid_worker` | sim | **BYPASSRLS** | push, limpeza, egress; nunca no request path |
-| `drocsid_readonly` | sim | aplica | leitura analítica; sem contexto não vê nada |
+| `raskol_migrator` | sim | **BYPASSRLS** | dono das tabelas; só migração/DDL |
+| `raskol_definer` | não | **BYPASSRLS** | dono das funções `SECURITY DEFINER` |
+| `raskol_app` | sim | aplica | pool da API + gateway + sinalização |
+| `raskol_auth` | sim | aplica | login, identidades, tokens de auth |
+| `raskol_worker` | sim | **BYPASSRLS** | push, limpeza, egress; nunca no request path |
+| `raskol_readonly` | sim | aplica | leitura analítica; sem contexto não vê nada |
 
 Regras:
 
-1. **Runtime nunca usa superusuário.** `drocsid_app` não é dono de tabela.
+1. **Runtime nunca usa superusuário.** `raskol_app` não é dono de tabela.
 2. `BYPASSRLS` é exceção explícita e auditada (migrator, definer, worker).
-3. `drocsid_app` e `drocsid_auth` têm pools separados e credenciais separadas.
-4. `drocsid_worker` não é importado por `drocsid-api`/`drocsid-gateway`.
+3. `raskol_app` e `raskol_auth` têm pools separados e credenciais separadas.
+4. `raskol_worker` não é importado por `raskol-api`/`raskol-gateway`.
 
 ### 2.2 Contexto por transação
 
@@ -77,17 +77,17 @@ AS $$ SELECT nullif(current_setting('app.request_id', true), '') $$;
 - GUC ausente/vazio ⇒ `NULL` ⇒ policies de usuário negam (default deny).
 - `set_config(..., true)` é **LOCAL**: não vaza para a próxima query do pool.
 - O pool ainda roda `DISCARD ALL` no `after_release` como defesa extra.
-- Endpoints anônimos (login, health) usam o pool `drocsid_auth` ou funções definer — **nunca**
-  `drocsid_app` sem usuário.
+- Endpoints anônimos (login, health) usam o pool `raskol_auth` ou funções definer — **nunca**
+  `raskol_app` sem usuário.
 
 ### 2.3 Funções auxiliares (SECURITY DEFINER)
 
 Policies que consultam outra tabela provocam recursão de RLS. A saída é função `SECURITY DEFINER`
-com `search_path` fixo, dona `drocsid_definer` (BYPASSRLS), `row_security = off` e `EXECUTE` restrito.
+com `search_path` fixo, dona `raskol_definer` (BYPASSRLS), `row_security = off` e `EXECUTE` restrito.
 
 ```sql
 REVOKE ALL ON FUNCTION app.is_guild_member(uuid) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION app.is_guild_member(uuid) TO drocsid_app, drocsid_auth;
+GRANT EXECUTE ON FUNCTION app.is_guild_member(uuid) TO raskol_app, raskol_auth;
 ```
 
 Nunca aceitar SQL dinâmico dentro dessas funções. Nunca `SECURITY DEFINER` sem `SET search_path`.
@@ -95,20 +95,20 @@ Nunca aceitar SQL dinâmico dentro dessas funções. Nunca `SECURITY DEFINER` se
 ### 2.4 Modelo de ameaça
 
 RLS protege contra **IDOR e bug de autorização** no backend (ex.: esquecer `WHERE guild_id`).
-Não protege contra um backend comprometido: quem tem a credencial `drocsid_app` pode setar
+Não protege contra um backend comprometido: quem tem a credencial `raskol_app` pode setar
 `app.user_id` para qualquer UUID. Por isso:
 
 - a autorização de negócio continua na aplicação (sempre);
 - o token de sala é validado offline pelo SFU;
 - segredos têm grant de coluna separado;
-- `drocsid_worker` é o único com bypass e não atende request.
+- `raskol_worker` é o único com bypass e não atende request.
 
 ---
 
 ### 2.5 Política de deleção (auditoria)
 
 Regra: **o caminho de request nunca faz `DELETE` em dado histórico.** Desativa, arquiva ou anonimiza.
-Hard delete é um job de retenção/erasure (`drocsid_worker`), com evento em `audit.audit_events`
+Hard delete é um job de retenção/erasure (`raskol_worker`), com evento em `audit.audit_events`
 antes e depois (append-only).
 
 | Dado | Ação normal | Hard delete |
@@ -148,7 +148,7 @@ Recorte das FKs que envolvem deleção de usuário ou histórico (o DDL acima é
 | `media.rooms.guild_id/channel_id` → guilds/channels | CASCADE | hard delete só após retenção |
 
 O app **não recebe `DELETE`** em `users`, `guilds`, `channels`, `messages` nem `rooms`; ele só faz
-soft delete/close via `UPDATE`. Hard delete é do `drocsid_worker`.
+soft delete/close via `UPDATE`. Hard delete é do `raskol_worker`.
 
 Erasure de usuário (ordem):
 
@@ -222,23 +222,23 @@ CREATE UNIQUE INDEX users_email_unique ON app.users (email) WHERE email IS NOT N
 ALTER TABLE app.users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app.users FORCE ROW LEVEL SECURITY;
 
-CREATE POLICY users_select ON app.users FOR SELECT TO drocsid_app
+CREATE POLICY users_select ON app.users FOR SELECT TO raskol_app
   USING (app.current_user_id() IS NOT NULL
          AND (anonymized_at IS NULL OR id = app.current_user_id()));
 
-CREATE POLICY users_update_self ON app.users FOR UPDATE TO drocsid_app
+CREATE POLICY users_update_self ON app.users FOR UPDATE TO raskol_app
   USING (id = app.current_user_id())
   WITH CHECK (id = app.current_user_id());
 
 -- auth cria/edita conta; não apaga
-CREATE POLICY users_auth_select ON app.users FOR SELECT TO drocsid_auth USING (true);
-CREATE POLICY users_auth_insert ON app.users FOR INSERT TO drocsid_auth WITH CHECK (true);
-CREATE POLICY users_auth_update ON app.users FOR UPDATE TO drocsid_auth USING (true) WITH CHECK (true);
+CREATE POLICY users_auth_select ON app.users FOR SELECT TO raskol_auth USING (true);
+CREATE POLICY users_auth_insert ON app.users FOR INSERT TO raskol_auth WITH CHECK (true);
+CREATE POLICY users_auth_update ON app.users FOR UPDATE TO raskol_auth USING (true) WITH CHECK (true);
 ```
 
-**Colunas:** `drocsid_app` recebe `SELECT` em `id, handle, display_name, bio, avatar_url, banner_url,
+**Colunas:** `raskol_app` recebe `SELECT` em `id, handle, display_name, bio, avatar_url, banner_url,
 is_guest, created_at, anonymized_at` e `UPDATE` em `display_name, bio, avatar_url, banner_url`.
-`email` **não** é concedido ao app; só `drocsid_auth` lê.
+`email` **não** é concedido ao app; só `raskol_auth` lê.
 
 ### 4.2 `auth.identities`
 
@@ -259,14 +259,14 @@ CREATE INDEX identities_user_idx ON auth.identities (user_id);
 ALTER TABLE auth.identities ENABLE ROW LEVEL SECURITY;
 ALTER TABLE auth.identities FORCE ROW LEVEL SECURITY;
 
-CREATE POLICY identities_select_self ON auth.identities FOR SELECT TO drocsid_app
+CREATE POLICY identities_select_self ON auth.identities FOR SELECT TO raskol_app
   USING (user_id = app.current_user_id());
 
-CREATE POLICY identities_auth_all ON auth.identities FOR ALL TO drocsid_auth
+CREATE POLICY identities_auth_all ON auth.identities FOR ALL TO raskol_auth
   USING (true) WITH CHECK (true);
 ```
 
-**Colunas:** app vê `id, user_id, provider, email_verified_at, created_at`; `secret_hash` só `drocsid_auth`.
+**Colunas:** app vê `id, user_id, provider, email_verified_at, created_at`; `secret_hash` só `raskol_auth`.
 
 ### 4.3 `auth.auth_tokens`
 
@@ -287,11 +287,11 @@ CREATE INDEX auth_tokens_family_idx ON auth.auth_tokens (family_id);
 ALTER TABLE auth.auth_tokens ENABLE ROW LEVEL SECURITY;
 ALTER TABLE auth.auth_tokens FORCE ROW LEVEL SECURITY;
 
-CREATE POLICY auth_tokens_auth_all ON auth.auth_tokens FOR ALL TO drocsid_auth
+CREATE POLICY auth_tokens_auth_all ON auth.auth_tokens FOR ALL TO raskol_auth
   USING (true) WITH CHECK (true);
 ```
 
-`drocsid_app` **não** recebe grant nesta tabela (nem policy). Refresh só é validado no serviço de auth.
+`raskol_app` **não** recebe grant nesta tabela (nem policy). Refresh só é validado no serviço de auth.
 
 ### 4.4 `app.relationships`
 
@@ -309,18 +309,18 @@ CREATE INDEX relationships_target_idx ON app.relationships (target_id, kind);
 ALTER TABLE app.relationships ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app.relationships FORCE ROW LEVEL SECURITY;
 
-CREATE POLICY relationships_select ON app.relationships FOR SELECT TO drocsid_app
+CREATE POLICY relationships_select ON app.relationships FOR SELECT TO raskol_app
   USING (user_id = app.current_user_id()
          OR (target_id = app.current_user_id() AND kind <> 'blocked'));
 
-CREATE POLICY relationships_insert ON app.relationships FOR INSERT TO drocsid_app
+CREATE POLICY relationships_insert ON app.relationships FOR INSERT TO raskol_app
   WITH CHECK (user_id = app.current_user_id());
 
-CREATE POLICY relationships_update ON app.relationships FOR UPDATE TO drocsid_app
+CREATE POLICY relationships_update ON app.relationships FOR UPDATE TO raskol_app
   USING (user_id = app.current_user_id() OR target_id = app.current_user_id())
   WITH CHECK (user_id = app.current_user_id() OR target_id = app.current_user_id());
 
-CREATE POLICY relationships_delete ON app.relationships FOR DELETE TO drocsid_app
+CREATE POLICY relationships_delete ON app.relationships FOR DELETE TO raskol_app
   USING (user_id = app.current_user_id() OR target_id = app.current_user_id());
 ```
 
@@ -341,17 +341,17 @@ CREATE TABLE app.guilds (
 ALTER TABLE app.guilds ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app.guilds FORCE ROW LEVEL SECURITY;
 
-CREATE POLICY guilds_select ON app.guilds FOR SELECT TO drocsid_app
+CREATE POLICY guilds_select ON app.guilds FOR SELECT TO raskol_app
   USING (
     owner_id = app.current_user_id()
     OR app.has_guild_permission(id, 1)
     OR (deleted_at IS NULL AND app.is_guild_member(id))
   );
 
-CREATE POLICY guilds_insert ON app.guilds FOR INSERT TO drocsid_app
+CREATE POLICY guilds_insert ON app.guilds FOR INSERT TO raskol_app
   WITH CHECK (owner_id = app.current_user_id());
 
-CREATE POLICY guilds_update ON app.guilds FOR UPDATE TO drocsid_app
+CREATE POLICY guilds_update ON app.guilds FOR UPDATE TO raskol_app
   USING (app.has_guild_permission(id, 1))
   WITH CHECK (app.has_guild_permission(id, 1));
 
@@ -373,17 +373,17 @@ CREATE INDEX guild_members_user_idx ON app.guild_members (user_id, guild_id);
 ALTER TABLE app.guild_members ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app.guild_members FORCE ROW LEVEL SECURITY;
 
-CREATE POLICY guild_members_select ON app.guild_members FOR SELECT TO drocsid_app
+CREATE POLICY guild_members_select ON app.guild_members FOR SELECT TO raskol_app
   USING (user_id = app.current_user_id() OR app.is_guild_member(guild_id));
 
-CREATE POLICY guild_members_insert ON app.guild_members FOR INSERT TO drocsid_app
+CREATE POLICY guild_members_insert ON app.guild_members FOR INSERT TO raskol_app
   WITH CHECK (user_id = app.current_user_id());
 
-CREATE POLICY guild_members_update ON app.guild_members FOR UPDATE TO drocsid_app
+CREATE POLICY guild_members_update ON app.guild_members FOR UPDATE TO raskol_app
   USING (user_id = app.current_user_id() OR app.has_guild_permission(guild_id, 1))
   WITH CHECK (user_id = app.current_user_id() OR app.has_guild_permission(guild_id, 1));
 
-CREATE POLICY guild_members_delete ON app.guild_members FOR DELETE TO drocsid_app
+CREATE POLICY guild_members_delete ON app.guild_members FOR DELETE TO raskol_app
   USING (user_id = app.current_user_id() OR app.has_guild_permission(guild_id, 8));
 ```
 
@@ -418,15 +418,15 @@ ALTER TABLE app.roles FORCE ROW LEVEL SECURITY;
 ALTER TABLE app.member_roles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app.member_roles FORCE ROW LEVEL SECURITY;
 
-CREATE POLICY roles_select ON app.roles FOR SELECT TO drocsid_app
+CREATE POLICY roles_select ON app.roles FOR SELECT TO raskol_app
   USING (app.is_guild_member(guild_id));
-CREATE POLICY roles_write ON app.roles FOR ALL TO drocsid_app
+CREATE POLICY roles_write ON app.roles FOR ALL TO raskol_app
   USING (app.has_guild_permission(guild_id, 4))
   WITH CHECK (app.has_guild_permission(guild_id, 4));
 
-CREATE POLICY member_roles_select ON app.member_roles FOR SELECT TO drocsid_app
+CREATE POLICY member_roles_select ON app.member_roles FOR SELECT TO raskol_app
   USING (app.is_guild_member(guild_id));
-CREATE POLICY member_roles_write ON app.member_roles FOR ALL TO drocsid_app
+CREATE POLICY member_roles_write ON app.member_roles FOR ALL TO raskol_app
   USING (app.has_guild_permission(guild_id, 4))
   WITH CHECK (app.has_guild_permission(guild_id, 4));
 ```
@@ -454,13 +454,13 @@ CREATE INDEX channels_guild_idx ON app.channels (guild_id, position);
 ALTER TABLE app.channels ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app.channels FORCE ROW LEVEL SECURITY;
 
-CREATE POLICY channels_select ON app.channels FOR SELECT TO drocsid_app
+CREATE POLICY channels_select ON app.channels FOR SELECT TO raskol_app
   USING (app.can_view_channel(id));
 
-CREATE POLICY channels_insert ON app.channels FOR INSERT TO drocsid_app
+CREATE POLICY channels_insert ON app.channels FOR INSERT TO raskol_app
   WITH CHECK (app.has_guild_permission(guild_id, 2));
 
-CREATE POLICY channels_update ON app.channels FOR UPDATE TO drocsid_app
+CREATE POLICY channels_update ON app.channels FOR UPDATE TO raskol_app
   USING (app.has_guild_permission(guild_id, 2))
   WITH CHECK (app.has_guild_permission(guild_id, 2));
 
@@ -486,7 +486,7 @@ CREATE INDEX invites_guild_idx ON app.invites (guild_id);
 ALTER TABLE app.invites ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app.invites FORCE ROW LEVEL SECURITY;
 
-CREATE POLICY invites_manage ON app.invites FOR ALL TO drocsid_app
+CREATE POLICY invites_manage ON app.invites FOR ALL TO raskol_app
   USING (app.has_guild_permission(guild_id, 1))
   WITH CHECK (app.has_guild_permission(guild_id, 1));
 ```
@@ -513,10 +513,10 @@ CREATE UNIQUE INDEX guild_bans_guild_user ON app.guild_bans (guild_id, user_id)
 ALTER TABLE app.guild_bans ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app.guild_bans FORCE ROW LEVEL SECURITY;
 
-CREATE POLICY guild_bans_select ON app.guild_bans FOR SELECT TO drocsid_app
+CREATE POLICY guild_bans_select ON app.guild_bans FOR SELECT TO raskol_app
   USING (user_id = app.current_user_id() OR app.has_guild_permission(guild_id, 16));
 
-CREATE POLICY guild_bans_write ON app.guild_bans FOR ALL TO drocsid_app
+CREATE POLICY guild_bans_write ON app.guild_bans FOR ALL TO raskol_app
   USING (app.has_guild_permission(guild_id, 16))
   WITH CHECK (app.has_guild_permission(guild_id, 16));
 ```
@@ -554,7 +554,7 @@ CREATE INDEX rooms_open_idx ON media.rooms (region) WHERE closed_at IS NULL;
 ALTER TABLE media.rooms ENABLE ROW LEVEL SECURITY;
 ALTER TABLE media.rooms FORCE ROW LEVEL SECURITY;
 
-CREATE POLICY rooms_select ON media.rooms FOR SELECT TO drocsid_app
+CREATE POLICY rooms_select ON media.rooms FOR SELECT TO raskol_app
   USING (
     owner_id = app.current_user_id()
     OR app.is_room_participant(id)
@@ -562,10 +562,10 @@ CREATE POLICY rooms_select ON media.rooms FOR SELECT TO drocsid_app
     OR (kind = 'voice_channel' AND app.can_view_channel(channel_id))
   );
 
-CREATE POLICY rooms_insert ON media.rooms FOR INSERT TO drocsid_app
+CREATE POLICY rooms_insert ON media.rooms FOR INSERT TO raskol_app
   WITH CHECK (owner_id = app.current_user_id());
 
-CREATE POLICY rooms_update ON media.rooms FOR UPDATE TO drocsid_app
+CREATE POLICY rooms_update ON media.rooms FOR UPDATE TO raskol_app
   USING (owner_id = app.current_user_id() OR app.is_room_host(id))
   WITH CHECK (owner_id = app.current_user_id() OR app.is_room_host(id));
 
@@ -607,19 +607,19 @@ ALTER TABLE media.room_members FORCE ROW LEVEL SECURITY;
 ALTER TABLE media.room_bans ENABLE ROW LEVEL SECURITY;
 ALTER TABLE media.room_bans FORCE ROW LEVEL SECURITY;
 
-CREATE POLICY room_members_select ON media.room_members FOR SELECT TO drocsid_app
+CREATE POLICY room_members_select ON media.room_members FOR SELECT TO raskol_app
   USING (user_id = app.current_user_id() OR app.is_room_participant(room_id));
 
-CREATE POLICY room_members_insert ON media.room_members FOR INSERT TO drocsid_app
+CREATE POLICY room_members_insert ON media.room_members FOR INSERT TO raskol_app
   WITH CHECK (user_id = app.current_user_id());
 
-CREATE POLICY room_members_delete ON media.room_members FOR DELETE TO drocsid_app
+CREATE POLICY room_members_delete ON media.room_members FOR DELETE TO raskol_app
   USING (user_id = app.current_user_id() OR app.is_room_host(room_id));
 
-CREATE POLICY room_bans_select ON media.room_bans FOR SELECT TO drocsid_app
+CREATE POLICY room_bans_select ON media.room_bans FOR SELECT TO raskol_app
   USING (user_id = app.current_user_id() OR app.is_room_host(room_id));
 
-CREATE POLICY room_bans_write ON media.room_bans FOR ALL TO drocsid_app
+CREATE POLICY room_bans_write ON media.room_bans FOR ALL TO raskol_app
   USING (app.is_room_host(room_id))
   WITH CHECK (app.is_room_host(room_id));
 ```
@@ -648,10 +648,10 @@ CREATE UNIQUE INDEX conversations_room ON app.conversations (room_id)
 ALTER TABLE app.conversations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app.conversations FORCE ROW LEVEL SECURITY;
 
-CREATE POLICY conversations_select ON app.conversations FOR SELECT TO drocsid_app
+CREATE POLICY conversations_select ON app.conversations FOR SELECT TO raskol_app
   USING (app.is_conversation_member(id));
 
-CREATE POLICY conversations_insert ON app.conversations FOR INSERT TO drocsid_app
+CREATE POLICY conversations_insert ON app.conversations FOR INSERT TO raskol_app
   WITH CHECK (
     (kind IN ('dm','group_dm') AND app.current_user_id() IS NOT NULL)
     OR (kind = 'channel' AND app.has_guild_permission(guild_id, 2))
@@ -673,13 +673,13 @@ CREATE INDEX conversation_members_user_idx ON app.conversation_members (user_id)
 ALTER TABLE app.conversation_members ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app.conversation_members FORCE ROW LEVEL SECURITY;
 
-CREATE POLICY conversation_members_select ON app.conversation_members FOR SELECT TO drocsid_app
+CREATE POLICY conversation_members_select ON app.conversation_members FOR SELECT TO raskol_app
   USING (user_id = app.current_user_id() OR app.is_conversation_member(conversation_id));
 
-CREATE POLICY conversation_members_insert ON app.conversation_members FOR INSERT TO drocsid_app
+CREATE POLICY conversation_members_insert ON app.conversation_members FOR INSERT TO raskol_app
   WITH CHECK (user_id = app.current_user_id() OR app.is_conversation_member(conversation_id));
 
-CREATE POLICY conversation_members_delete ON app.conversation_members FOR DELETE TO drocsid_app
+CREATE POLICY conversation_members_delete ON app.conversation_members FOR DELETE TO raskol_app
   USING (user_id = app.current_user_id() OR app.is_conversation_member(conversation_id));
 ```
 
@@ -704,16 +704,16 @@ CREATE UNIQUE INDEX messages_nonce ON app.messages (author_id, nonce)
 ALTER TABLE app.messages ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app.messages FORCE ROW LEVEL SECURITY;
 
-CREATE POLICY messages_select ON app.messages FOR SELECT TO drocsid_app
+CREATE POLICY messages_select ON app.messages FOR SELECT TO raskol_app
   USING (
     app.is_conversation_member(conversation_id)
     AND (deleted_at IS NULL OR app.can_moderate_conversation(conversation_id))
   );
 
-CREATE POLICY messages_insert ON app.messages FOR INSERT TO drocsid_app
+CREATE POLICY messages_insert ON app.messages FOR INSERT TO raskol_app
   WITH CHECK (author_id = app.current_user_id() AND app.can_send_message(conversation_id));
 
-CREATE POLICY messages_update ON app.messages FOR UPDATE TO drocsid_app
+CREATE POLICY messages_update ON app.messages FOR UPDATE TO raskol_app
   USING (author_id = app.current_user_id() OR app.can_moderate_conversation(conversation_id))
   WITH CHECK (author_id = app.current_user_id() OR app.can_moderate_conversation(conversation_id));
 
@@ -754,25 +754,25 @@ ALTER TABLE app.reactions FORCE ROW LEVEL SECURITY;
 ALTER TABLE app.attachments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app.attachments FORCE ROW LEVEL SECURITY;
 
-CREATE POLICY reactions_select ON app.reactions FOR SELECT TO drocsid_app
+CREATE POLICY reactions_select ON app.reactions FOR SELECT TO raskol_app
   USING (app.can_view_message(message_id));
 
-CREATE POLICY reactions_write ON app.reactions FOR ALL TO drocsid_app
+CREATE POLICY reactions_write ON app.reactions FOR ALL TO raskol_app
   USING (user_id = app.current_user_id() AND app.can_view_message(message_id))
   WITH CHECK (user_id = app.current_user_id() AND app.can_view_message(message_id));
 
-CREATE POLICY attachments_select ON app.attachments FOR SELECT TO drocsid_app
+CREATE POLICY attachments_select ON app.attachments FOR SELECT TO raskol_app
   USING (uploader_id = app.current_user_id()
          OR (message_id IS NOT NULL AND app.can_view_message(message_id)));
 
-CREATE POLICY attachments_insert ON app.attachments FOR INSERT TO drocsid_app
+CREATE POLICY attachments_insert ON app.attachments FOR INSERT TO raskol_app
   WITH CHECK (uploader_id = app.current_user_id() AND message_id IS NULL);
 
-CREATE POLICY attachments_update ON app.attachments FOR UPDATE TO drocsid_app
+CREATE POLICY attachments_update ON app.attachments FOR UPDATE TO raskol_app
   USING (uploader_id = app.current_user_id() AND message_id IS NULL)
   WITH CHECK (uploader_id = app.current_user_id());
 
-CREATE POLICY attachments_delete ON app.attachments FOR DELETE TO drocsid_app
+CREATE POLICY attachments_delete ON app.attachments FOR DELETE TO raskol_app
   USING (uploader_id = app.current_user_id());
 ```
 
@@ -791,7 +791,7 @@ CREATE TABLE app.read_states (
 ALTER TABLE app.read_states ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app.read_states FORCE ROW LEVEL SECURITY;
 
-CREATE POLICY read_states_own ON app.read_states FOR ALL TO drocsid_app
+CREATE POLICY read_states_own ON app.read_states FOR ALL TO raskol_app
   USING (user_id = app.current_user_id())
   WITH CHECK (user_id = app.current_user_id());
 ```
@@ -823,11 +823,11 @@ ALTER TABLE app.notification_settings FORCE ROW LEVEL SECURITY;
 ALTER TABLE app.push_tokens ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app.push_tokens FORCE ROW LEVEL SECURITY;
 
-CREATE POLICY notification_settings_own ON app.notification_settings FOR ALL TO drocsid_app
+CREATE POLICY notification_settings_own ON app.notification_settings FOR ALL TO raskol_app
   USING (user_id = app.current_user_id())
   WITH CHECK (user_id = app.current_user_id());
 
-CREATE POLICY push_tokens_own ON app.push_tokens FOR ALL TO drocsid_app
+CREATE POLICY push_tokens_own ON app.push_tokens FOR ALL TO raskol_app
   USING (user_id = app.current_user_id())
   WITH CHECK (user_id = app.current_user_id());
 ```
@@ -846,7 +846,7 @@ CREATE TABLE app.games (
 ALTER TABLE app.games ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app.games FORCE ROW LEVEL SECURITY;
 
-CREATE POLICY games_select ON app.games FOR SELECT TO drocsid_app
+CREATE POLICY games_select ON app.games FOR SELECT TO raskol_app
   USING (app.current_user_id() IS NOT NULL);
 -- escrita só pelo worker (BYPASSRLS); app não recebe INSERT/UPDATE/DELETE
 ```
@@ -868,7 +868,7 @@ CREATE TABLE media.recordings (
 ALTER TABLE media.recordings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE media.recordings FORCE ROW LEVEL SECURITY;
 
-CREATE POLICY recordings_select ON media.recordings FOR SELECT TO drocsid_app
+CREATE POLICY recordings_select ON media.recordings FOR SELECT TO raskol_app
   USING (room_id IS NOT NULL AND app.is_room_participant(room_id));
 -- insert/update só pelo worker de egress
 ```
@@ -890,11 +890,11 @@ CREATE INDEX audit_guild_idx ON audit.audit_events (guild_id, at DESC);
 ALTER TABLE audit.audit_events ENABLE ROW LEVEL SECURITY;
 ALTER TABLE audit.audit_events FORCE ROW LEVEL SECURITY;
 
-CREATE POLICY audit_select ON audit.audit_events FOR SELECT TO drocsid_app
+CREATE POLICY audit_select ON audit.audit_events FOR SELECT TO raskol_app
   USING (actor_id = app.current_user_id()
          OR (guild_id IS NOT NULL AND app.has_guild_permission(guild_id, 1)));
 
-CREATE POLICY audit_insert ON audit.audit_events FOR INSERT TO drocsid_app
+CREATE POLICY audit_insert ON audit.audit_events FOR INSERT TO raskol_app
   WITH CHECK (actor_id IS NULL OR actor_id = app.current_user_id());
 -- sem UPDATE/DELETE: append-only
 ```
@@ -903,8 +903,8 @@ CREATE POLICY audit_insert ON audit.audit_events FOR INSERT TO drocsid_app
 
 ## 5. Funções auxiliares
 
-Todas `STABLE`, `SECURITY DEFINER`, donas `drocsid_definer`, `search_path` fixo,
-`row_security = off`. `EXECUTE` só para `drocsid_app`/`drocsid_auth`.
+Todas `STABLE`, `SECURITY DEFINER`, donas `raskol_definer`, `search_path` fixo,
+`row_security = off`. `EXECUTE` só para `raskol_app`/`raskol_auth`.
 
 ```sql
 CREATE OR REPLACE FUNCTION app.is_guild_member(gid uuid)
@@ -1094,55 +1094,55 @@ Bits de permissão: `manage_guild=1`, `manage_channels=2`, `manage_roles=4`, `ki
 ```sql
 -- schemas
 GRANT USAGE ON SCHEMA app, auth, media, audit
-  TO drocsid_app, drocsid_auth, drocsid_worker, drocsid_readonly;
+  TO raskol_app, raskol_auth, raskol_worker, raskol_readonly;
 
 -- app (runtime)
-GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA app TO drocsid_app;
-REVOKE DELETE ON app.guilds, app.channels, app.messages FROM drocsid_app;
-REVOKE ALL ON app.users FROM drocsid_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA app TO raskol_app;
+REVOKE DELETE ON app.guilds, app.channels, app.messages FROM raskol_app;
+REVOKE ALL ON app.users FROM raskol_app;
 GRANT SELECT (id, handle, display_name, bio, avatar_url, banner_url, is_guest, created_at, anonymized_at)
-  ON app.users TO drocsid_app;
-GRANT UPDATE (display_name, bio, avatar_url, banner_url) ON app.users TO drocsid_app;
+  ON app.users TO raskol_app;
+GRANT UPDATE (display_name, bio, avatar_url, banner_url) ON app.users TO raskol_app;
 
 -- auth (nunca dá tabela users inteira ao app)
-GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA auth TO drocsid_auth;
-REVOKE ALL ON auth.identities FROM drocsid_app, drocsid_auth;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA auth TO raskol_auth;
+REVOKE ALL ON auth.identities FROM raskol_app, raskol_auth;
 GRANT SELECT (id, user_id, provider, email_verified_at, created_at)
-  ON auth.identities TO drocsid_app;
-GRANT ALL ON auth.identities TO drocsid_auth;
+  ON auth.identities TO raskol_app;
+GRANT ALL ON auth.identities TO raskol_auth;
 
 -- media
-GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA media TO drocsid_app;
-REVOKE DELETE ON media.rooms FROM drocsid_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA media TO raskol_app;
+REVOKE DELETE ON media.rooms FROM raskol_app;
 
 -- audit: append-only para o app
-GRANT SELECT, INSERT ON audit.audit_events TO drocsid_app;
+GRANT SELECT, INSERT ON audit.audit_events TO raskol_app;
 
 -- worker: cross-user explícito
-GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA app, media, audit TO drocsid_worker;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA app, media, audit TO raskol_worker;
 
 -- readonly: lê, mas RLS sem contexto nega
-GRANT SELECT ON ALL TABLES IN SCHEMA app, media, audit TO drocsid_readonly;
+GRANT SELECT ON ALL TABLES IN SCHEMA app, media, audit TO raskol_readonly;
 
 -- funções
 REVOKE ALL ON ALL FUNCTIONS IN SCHEMA app FROM PUBLIC;
-GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA app TO drocsid_app, drocsid_auth;
+GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA app TO raskol_app, raskol_auth;
 ```
 
 Defaults para tabelas futuras:
 
 ```sql
-ALTER DEFAULT PRIVILEGES FOR ROLE drocsid_migrator IN SCHEMA app
-  GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO drocsid_app;
+ALTER DEFAULT PRIVILEGES FOR ROLE raskol_migrator IN SCHEMA app
+  GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO raskol_app;
 ```
 
 Pools e timeouts:
 
 ```sql
-ALTER ROLE drocsid_app SET statement_timeout = '5s';
-ALTER ROLE drocsid_app SET idle_in_transaction_session_timeout = '10s';
-ALTER ROLE drocsid_app SET lock_timeout = '2s';
-ALTER ROLE drocsid_auth SET statement_timeout = '5s';
+ALTER ROLE raskol_app SET statement_timeout = '5s';
+ALTER ROLE raskol_app SET idle_in_transaction_session_timeout = '10s';
+ALTER ROLE raskol_app SET lock_timeout = '2s';
+ALTER ROLE raskol_auth SET statement_timeout = '5s';
 ```
 
 ---
@@ -1154,9 +1154,9 @@ Regra: **o código de aplicação usa SeaORM** (entidades, `find`, `insert`, `up
 
 SQL puro é permitido **apenas** em:
 
-1. `crates/drocsid-migration/src/sql/*.sql` — bootstrap (schemas, extensões, roles, grants) e
+1. `crates/raskol-migration/src/sql/*.sql` — bootstrap (schemas, extensões, roles, grants) e
    RLS (policies e funções). O schema de tabelas, índices e FKs é Rust.
-2. `drocsid-store::session` — o `set_config` que define o usuário da transação (RLS).
+2. `raskol-store::session` — o `set_config` que define o usuário da transação (RLS).
 
 Consulta complexa usa o query builder do SeaORM (join, subquery, CTE, window). **Não usar views** no
 MVP; se uma view for inevitável, ela entra no mesmo arquivo SQL e é consultada como entidade.
@@ -1199,7 +1199,7 @@ txn.commit().await?;
 
 Regras:
 
-- Entidades em `drocsid-store/src/entities/`, geradas por `sea-orm-cli generate entity` e versionadas.
+- Entidades em `raskol-store/src/entities/`, geradas por `sea-orm-cli generate entity` e versionadas.
 - Toda transação de request: `begin` → `bind_session` → queries → `commit`/`rollback`.
 - **Nunca** `SET app.user_id` sem `LOCAL`: vaza no pool.
 - Pool com `after_release` rodando `DISCARD ALL` (defesa extra).
@@ -1208,7 +1208,7 @@ Regras:
   e precisa de policy explícita.
 - Nada de `SELECT *` manual: a entidade define as colunas; para esconder coluna sensível, use
   entidade/view separada.
-- `drocsid-app` não recebe `SELECT` em `email` nem em `secret_hash` (§6).
+- `raskol-app` não recebe `SELECT` em `email` nem em `secret_hash` (§6).
 
 ---
 
@@ -1380,7 +1380,7 @@ manager.get_connection()
 - nenhuma query de negócio em SQL; o app usa SeaORM;
 - `bind_session` continua sendo a única chamada de `set_config` (§7.1).
 
-**Decisão:** manter o arquivo único. Um DSL interno (`drocsid-rls`) que gerasse `CREATE POLICY` a
+**Decisão:** manter o arquivo único. Um DSL interno (`raskol-rls`) que gerasse `CREATE POLICY` a
 partir de tipos Rust foi avaliado e **descartado**: ~300 linhas de gerador de código de segurança,
 com risco maior que o SQL explícito e revisável. O SQL aqui é DDL de segurança, não query de
 aplicação.
@@ -1392,12 +1392,12 @@ aplicação.
 - DDL de tabela em Rust; RLS/funções no arquivo embutido;
 - deploy roda `sea-orm-cli migrate up` em job separado, antes da nova versão;
 - CI sobe Postgres limpo, roda todas as migrações e a matriz de RLS;
-- `drocsid_migrator` (BYPASSRLS) é o único que aplica migração;
+- `raskol_migrator` (BYPASSRLS) é o único que aplica migração;
 - não usar `cargo sqlx prepare`;
 - Papéis são de cluster: criar com `DO $$ ... IF NOT EXISTS` e senha fora da migração.
-- Tabelas pertencem a `drocsid_migrator`; funções a `drocsid_definer`.
+- Tabelas pertencem a `raskol_migrator`; funções a `raskol_definer`.
 - `ALTER TABLE ... FORCE ROW LEVEL SECURITY` depois de criar as policies.
-- Migração de dados em lote: rodar como `drocsid_migrator` (BYPASSRLS), nunca como app.
+- Migração de dados em lote: rodar como `raskol_migrator` (BYPASSRLS), nunca como app.
 - Backup/restore: `pg_dump` não preserva RLS se você restaurar só dados; recrie schema/policies.
 - Auditoria: `audit.audit_events` é append-only; purge de 90 dias via worker.
 - Limpeza: anexos órfãos > 24 h, guests anonimizados > 30 dias, tokens expirados > 30 dias.
@@ -1407,10 +1407,10 @@ aplicação.
 ## 11. Aberto
 
 1. RLS com particionamento de `messages` por conversa (futuro) muda as policies?
-2. `drocsid_readonly` precisa de views agregadas (sem RLS) para analytics — criar quais?
+2. `raskol_readonly` precisa de views agregadas (sem RLS) para analytics — criar quais?
 3. Hash de senha de sala: Argon2id na aplicação; validar se a leitura de `password_hash` pelo
-   `drocsid_app` é aceitável ou se migra para função definer.
+   `raskol_app` é aceitável ou se migra para função definer.
 4. Per-channel permission overwrites (V1) adicionam `channel_overwrites`; a policy de
    `view_channel` passa a consultar a tabela.
 5. 2FA e dispositivos (V1) entram em `auth` com policies próprias.
-6. Qual o limite de conexões por pool (`drocsid_app`) no single-node?
+6. Qual o limite de conexões por pool (`raskol_app`) no single-node?

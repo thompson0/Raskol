@@ -1219,205 +1219,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1aaf95b3e5c8f23aa320147307562d361db0ae0d51242340f558153b4eb2439b"
 
 [[package]]
-name = "drocsid-api"
-version = "0.1.0"
-dependencies = [
- "axum",
- "drocsid-auth",
- "drocsid-cache",
- "drocsid-config",
- "drocsid-domain",
- "drocsid-obs",
- "drocsid-protocol",
- "drocsid-store",
- "http",
- "metrics",
- "metrics-exporter-prometheus",
- "tokio",
- "tower",
- "tower-http 0.7.1",
- "tracing",
- "utoipa",
- "uuid",
-]
-
-[[package]]
-name = "drocsid-auth"
-version = "0.1.0"
-dependencies = [
- "argon2",
- "base64 0.23.1",
- "chrono",
- "drocsid-store",
- "ed25519-dalek",
- "jsonwebtoken",
- "rand 0.10.4",
- "sea-orm",
- "serde",
- "sha2",
- "thiserror",
- "tokio",
- "uuid",
-]
-
-[[package]]
-name = "drocsid-cache"
-version = "0.1.0"
-dependencies = [
- "redis",
- "thiserror",
-]
-
-[[package]]
-name = "drocsid-config"
-version = "0.1.0"
-dependencies = [
- "figment",
- "serde",
- "thiserror",
- "url",
-]
-
-[[package]]
-name = "drocsid-dev-server"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "axum",
- "drocsid-api",
- "drocsid-obs",
- "drocsid-protocol",
- "http",
- "metrics",
- "metrics-exporter-prometheus",
- "serde",
- "serde_json",
- "tokio",
- "tower-http 0.7.1",
- "tracing",
- "utoipa",
- "uuid",
-]
-
-[[package]]
-name = "drocsid-domain"
-version = "0.1.0"
-dependencies = [
- "drocsid-protocol",
- "serde",
- "thiserror",
- "uuid",
-]
-
-[[package]]
-name = "drocsid-gateway"
-version = "0.1.0"
-dependencies = [
- "thiserror",
-]
-
-[[package]]
-name = "drocsid-migration"
-version = "0.1.0"
-dependencies = [
- "async-trait",
- "sea-orm-migration",
- "tokio",
-]
-
-[[package]]
-name = "drocsid-obs"
-version = "0.1.0"
-dependencies = [
- "http",
- "metrics",
- "metrics-exporter-prometheus",
- "opentelemetry",
- "opentelemetry-otlp",
- "opentelemetry_sdk",
- "thiserror",
- "tower-http 0.7.1",
- "tracing",
- "tracing-opentelemetry",
- "tracing-subscriber",
- "uuid",
-]
-
-[[package]]
-name = "drocsid-protocol"
-version = "0.1.0"
-dependencies = [
- "schemars",
- "serde",
- "serde_json",
- "ts-rs",
- "utoipa",
- "uuid",
-]
-
-[[package]]
-name = "drocsid-rtc"
-version = "0.1.0"
-dependencies = [
- "str0m",
- "thiserror",
-]
-
-[[package]]
-name = "drocsid-server"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "axum",
- "drocsid-api",
- "drocsid-auth",
- "drocsid-cache",
- "drocsid-config",
- "drocsid-obs",
- "drocsid-protocol",
- "drocsid-store",
- "serde_json",
- "tokio",
- "tracing",
-]
-
-[[package]]
-name = "drocsid-sfu"
-version = "0.1.0"
-dependencies = [
- "drocsid-rtc",
- "thiserror",
-]
-
-[[package]]
-name = "drocsid-signaling"
-version = "0.1.0"
-dependencies = [
- "thiserror",
-]
-
-[[package]]
-name = "drocsid-store"
-version = "0.1.0"
-dependencies = [
- "chrono",
- "sea-orm",
- "thiserror",
- "tokio",
- "tracing",
- "uuid",
-]
-
-[[package]]
-name = "drocsid-testkit"
-version = "0.1.0"
-dependencies = [
- "drocsid-store",
- "sea-orm",
- "uuid",
-]
-
-[[package]]
 name = "dunce"
 version = "1.0.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3221,6 +3022,205 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5da7e78a036ce858e8d55b7e7dc8ba3a88b78350fd2155d3591bbd966b58589e"
 dependencies = [
  "rustversion",
+]
+
+[[package]]
+name = "raskol-api"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "http",
+ "metrics",
+ "metrics-exporter-prometheus",
+ "raskol-auth",
+ "raskol-cache",
+ "raskol-config",
+ "raskol-domain",
+ "raskol-obs",
+ "raskol-protocol",
+ "raskol-store",
+ "tokio",
+ "tower",
+ "tower-http 0.7.1",
+ "tracing",
+ "utoipa",
+ "uuid",
+]
+
+[[package]]
+name = "raskol-auth"
+version = "0.1.0"
+dependencies = [
+ "argon2",
+ "base64 0.23.1",
+ "chrono",
+ "ed25519-dalek",
+ "jsonwebtoken",
+ "rand 0.10.4",
+ "raskol-store",
+ "sea-orm",
+ "serde",
+ "sha2",
+ "thiserror",
+ "tokio",
+ "uuid",
+]
+
+[[package]]
+name = "raskol-cache"
+version = "0.1.0"
+dependencies = [
+ "redis",
+ "thiserror",
+]
+
+[[package]]
+name = "raskol-config"
+version = "0.1.0"
+dependencies = [
+ "figment",
+ "serde",
+ "thiserror",
+ "url",
+]
+
+[[package]]
+name = "raskol-dev-server"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "axum",
+ "http",
+ "metrics",
+ "metrics-exporter-prometheus",
+ "raskol-api",
+ "raskol-obs",
+ "raskol-protocol",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tower-http 0.7.1",
+ "tracing",
+ "utoipa",
+ "uuid",
+]
+
+[[package]]
+name = "raskol-domain"
+version = "0.1.0"
+dependencies = [
+ "raskol-protocol",
+ "serde",
+ "thiserror",
+ "uuid",
+]
+
+[[package]]
+name = "raskol-gateway"
+version = "0.1.0"
+dependencies = [
+ "thiserror",
+]
+
+[[package]]
+name = "raskol-migration"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "sea-orm-migration",
+ "tokio",
+]
+
+[[package]]
+name = "raskol-obs"
+version = "0.1.0"
+dependencies = [
+ "http",
+ "metrics",
+ "metrics-exporter-prometheus",
+ "opentelemetry",
+ "opentelemetry-otlp",
+ "opentelemetry_sdk",
+ "thiserror",
+ "tower-http 0.7.1",
+ "tracing",
+ "tracing-opentelemetry",
+ "tracing-subscriber",
+ "uuid",
+]
+
+[[package]]
+name = "raskol-protocol"
+version = "0.1.0"
+dependencies = [
+ "schemars",
+ "serde",
+ "serde_json",
+ "ts-rs",
+ "utoipa",
+ "uuid",
+]
+
+[[package]]
+name = "raskol-rtc"
+version = "0.1.0"
+dependencies = [
+ "str0m",
+ "thiserror",
+]
+
+[[package]]
+name = "raskol-server"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "axum",
+ "raskol-api",
+ "raskol-auth",
+ "raskol-cache",
+ "raskol-config",
+ "raskol-obs",
+ "raskol-protocol",
+ "raskol-store",
+ "serde_json",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
+name = "raskol-sfu"
+version = "0.1.0"
+dependencies = [
+ "raskol-rtc",
+ "thiserror",
+]
+
+[[package]]
+name = "raskol-signaling"
+version = "0.1.0"
+dependencies = [
+ "thiserror",
+]
+
+[[package]]
+name = "raskol-store"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "sea-orm",
+ "thiserror",
+ "tokio",
+ "tracing",
+ "uuid",
+]
+
+[[package]]
+name = "raskol-testkit"
+version = "0.1.0"
+dependencies = [
+ "raskol-store",
+ "sea-orm",
+ "uuid",
 ]
 
 [[package]]
@@ -5380,8 +5380,8 @@ name = "xtask"
 version = "0.1.0"
 dependencies = [
  "anyhow",
- "drocsid-api",
- "drocsid-protocol",
+ "raskol-api",
+ "raskol-protocol",
  "schemars",
  "serde_json",
  "ts-rs",

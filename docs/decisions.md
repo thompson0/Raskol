@@ -44,7 +44,7 @@ transmissão é a prioridade de entrega (M1–M2 antes de M3).
 
 ## ADR-005 — Contrato code-first
 
-**Status:** aceita · **Decisão:** DTOs em `drocsid-protocol`; `utoipa` (OpenAPI), `schemars`
+**Status:** aceita · **Decisão:** DTOs em `raskol-protocol`; `utoipa` (OpenAPI), `schemars`
 (JSON Schema) e `ts-rs` (TS) geram `contracts/`, commitado.
 **Consequência:** mudança de contrato começa no Rust e exige aprovação dos dois devs.
 
@@ -53,7 +53,7 @@ transmissão é a prioridade de entrega (M1–M2 antes de M3).
 **Status:** aceita · **Contexto:** DMs, presença e notificações não pertencem a uma sala.
 **Decisão:** duas conexões com o mesmo envelope; chat pelo gateway (`chat.send` com `nonce`),
 persistido por conversa; sala só mídia. Auth por `Authorization` no core Rust; **sem ticket**.
-**Consequência:** crate `drocsid-gateway`; retomada por `session.ready` + REST (`?after=`), sem replay.
+**Consequência:** crate `raskol-gateway`; retomada por `session.ready` + REST (`?after=`), sem replay.
 
 ## ADR-007 — Vários participantes por usuário
 
@@ -69,7 +69,7 @@ tela no processo nativo); `participant_id` é por sessão.
 ## ADR-009 — SFU próprio em Rust
 
 **Status:** aceita · **Decisão:** `str0m`, sem MCU, sem transcodificação, 1 nó por sala no MVP.
-**Consequência:** `str0m` é 0.x → pin exato + adaptador `drocsid-rtc`.
+**Consequência:** `str0m` é 0.x → pin exato + adaptador `raskol-rtc`.
 
 ## ADR-010 — Frame mode no MVP
 
@@ -137,7 +137,7 @@ depois; áudio Opus 48 kHz; mic com DTX, jogo estéreo sem DTX.
 
 **Status:** aceita · **Contexto:** IDOR e autorização esquecida no backend.
 **Decisão:** `ENABLE` + `FORCE ROW LEVEL SECURITY` em toda tabela; contexto `app.user_id` por
-transação (`set_config` local); funções auxiliares `SECURITY DEFINER`; `drocsid_worker` com
+transação (`set_config` local); funções auxiliares `SECURITY DEFINER`; `raskol_worker` com
 `BYPASSRLS` só fora do request path.
 **Consequência:** toda query de usuário precisa de transação com contexto; RLS complementa, não
 substitui, a autorização de negócio.
@@ -147,7 +147,7 @@ substitui, a autorização de negócio.
 **Status:** aceita · **Contexto:** produtividade e menos SQL espalhado; RLS exige `set_config`.
 **Decisão:** **SeaORM 2.x** para CRUD/relacionamentos e **SeaORM Migrator** para o schema em Rust
 (tabelas, colunas, índices, FKs, enums). SQL puro só no arquivo único de bootstrap/RLS embutido na
-migração e no `drocsid-store::session` (set_config).
+migração e no `raskol-store::session` (set_config).
 **Consequência:** schema é código Rust; RLS/grants/funções são DDL explícito em um arquivo revisado
 (o SeaQuery não tem builder de policy). DSL interno de policy foi descartado. `sqlx` é o driver;
 `sea-orm-migration-gen` é experimental.
@@ -170,7 +170,7 @@ room JWT (10 min, `aud=sfu`, `room`, `participant_id`, `grants`). Revogação po
 ## ADR-026 — Ferramentas do contrato
 
 **Status:** aceita · **Decisão:** `utoipa` (OpenAPI), `schemars` (JSON Schema) e `ts-rs` (TS) geram
-`contracts/` a partir de `drocsid-protocol`.
+`contracts/` a partir de `raskol-protocol`.
 **Consequência:** CI compara gerado vs commitado; PR de contrato exige dois devs.
 
 ## ADR-027 — Monorepo
@@ -182,7 +182,7 @@ separados (Cargo/pnpm).
 ## ADR-028 — Bootstrap SQL
 
 **Status:** aceita · **Decisão:** schemas, extensões, roles e grants vivem em
-`crates/drocsid-migration/src/sql/0001_bootstrap.sql`, embutido na migração SeaORM.
+`crates/raskol-migration/src/sql/0001_bootstrap.sql`, embutido na migração SeaORM.
 **Consequência:** o SeaQuery não tem builder para isso; o restante do schema é Rust.
 
 ## ADR-029 — Retenção de auditoria
@@ -193,7 +193,7 @@ mês quando passar de ~10 GB.
 
 ## ADR-030 — Senha de sala
 
-**Status:** aceita · **Decisão:** Argon2id verificado na aplicação; `drocsid_app` lê
+**Status:** aceita · **Decisão:** Argon2id verificado na aplicação; `raskol_app` lê
 `password_hash`, que nunca volta na API.
 **Consequência:** sem função definer para verificação; o risco fica no backend confiável.
 

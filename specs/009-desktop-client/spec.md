@@ -27,7 +27,7 @@ painel de QoE.
 | RF-01 | Bandeja com status/mudo/ensurdecer | fechar minimiza |
 | RF-02 | Iniciar com o sistema | configurável |
 | RF-03 | Updater em background | aplica ao reiniciar |
-| RF-04 | Deep link `drocsid://` | convite e sala |
+| RF-04 | Deep link `raskol://` | convite e sala |
 | RF-05 | Configurações persistentes | por usuário/dispositivo |
 | RF-06 | i18n pt-BR/en | chave desde o primeiro commit |
 | RF-07 | Painel de QoE | RTT, perda, jitter, encoder, FPS |
@@ -40,7 +40,7 @@ painel de QoE.
 - [ ] Fechar a janela vai para a bandeja (configurável) e a call continua.
 - [ ] Autostart inicia minimizado após o primeiro uso.
 - [ ] Updater baixa em background e pede reinício; bloqueia durante call.
-- [ ] `drocsid://invite/<code>` abre o app na tela de convite.
+- [ ] `raskol://invite/<code>` abre o app na tela de convite.
 - [ ] Idioma troca sem reiniciar; todo texto passa por chave.
 - [ ] Navegação completa por teclado e contraste AA.
 - [ ] Painel mostra encoder (HW/SW), resolução e FPS reais.
@@ -51,7 +51,7 @@ painel de QoE.
 - REST e WS no **core Rust**; o WebView só renderiza UI e WebRTC. Token nunca no JS.
 - Config local: `tauri-plugin-store` + `config/local.toml` (dev).
 - Updater: assinatura de código obrigatória no Windows.
-- Deep link: `drocsid://invite/{code}` e `drocsid://room/{id}`.
+- Deep link: `raskol://invite/{code}` e `raskol://room/{id}`.
 
 ## Riscos
 

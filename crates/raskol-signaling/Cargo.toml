@@ -1,0 +1,11 @@
+[package]
+name = "raskol-signaling"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+thiserror.workspace = true

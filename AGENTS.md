@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Instruções para agentes de código trabalhando no **Drocsid**. Leia antes de qualquer tarefa.
+Instruções para agentes de código trabalhando no **Raskol**. Leia antes de qualquer tarefa.
 Este arquivo rege o **backend**; `CLAUDE.md` rege o **frontend**. Produto e decisões valem para os dois.
 
 ---
@@ -99,7 +99,7 @@ Pendentes: **ADR-010** (frame vs RTP), **ADR-011** (dois PCs), **ADR-012** (simu
 - **Commits e PRs em inglês** (título, corpo e comentários); documentação e UI em pt-BR.
 - **Não commitar, criar branch nem push sem pedido explícito.** Deixe no working tree e relate.
 - **Nunca** commitar segredos, `.env`, chaves ou build.
-- `str0m` é 0.x: **pin exato** + adaptador `drocsid-rtc`.
+- `str0m` é 0.x: **pin exato** + adaptador `raskol-rtc`.
 - Dados: **SeaORM** no código; SQL puro só no arquivo de RLS embutido e no `session::bind`.
 
 ---
@@ -121,7 +121,7 @@ Pendentes: **ADR-010** (frame vs RTP), **ADR-011** (dois PCs), **ADR-012** (simu
 
 ```
 crates/            # backend
-apps/drocsid-server/
+apps/raskol-server/
 migrations/        # SeaORM Migrator (schema em Rust; RLS em SQL embutido)
 contracts/         # gerado e commitado
 client/            # workspace próprio: desktop, mobile, crates nativos
@@ -143,7 +143,7 @@ cargo nextest run --workspace
 cargo deny check
 docker compose up -d
 sea-orm-cli migrate up
-sea-orm-cli generate entity -o crates/drocsid-store/src/entities
+sea-orm-cli generate entity -o crates/raskol-store/src/entities
 ```
 
 Ainda não há `Cargo.toml`, `docker-compose.yml` nem código. Não invente comando: crie a base ou pergunte.
@@ -185,4 +185,4 @@ Não criar pasta chamada `AGENTS.md` nem `CLAUDE.md`: são arquivos reservados.
 | 2026-11-19 | Documentação inicial do backend (arquitetura, stack, features, dados, EC2). |
 | 2026-11-19 | Consolidação em `FEATURES`/`BACKEND`/`STACK` (depois arquivados). |
 | 2026-11-19 | Conversão para **plan spec**: 13 specs, `docs/decisions.md`, `docs/glossary.md`, `docs/data-model.md`. Spec ativa: 000-foundation. Sem código. |
-| 2026-11-26 | M0 implementado: workspace Rust (edition 2024), `drocsid-protocol` + `contracts/` gerados, servidor com health/ready/metrics/version/OpenAPI, config tipada, obs, migração SeaORM com schemas/funções/RLS, compose, `tools/dev-server` e `web/harness`, CI completo. |
+| 2026-11-26 | M0 implementado: workspace Rust (edition 2024), `raskol-protocol` + `contracts/` gerados, servidor com health/ready/metrics/version/OpenAPI, config tipada, obs, migração SeaORM com schemas/funções/RLS, compose, `tools/dev-server` e `web/harness`, CI completo. |
