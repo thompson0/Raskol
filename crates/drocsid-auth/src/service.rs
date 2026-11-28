@@ -1,0 +1,390 @@
+//! Identity flows built on the auth primitives and the identity repositories.
+//!
+//! The service owns the auth database pool. Callers receive entity models and tokens; mapping to
+//! protocol DTOs stays in the API layer.
+
+use chrono::{Duration, Utc};
+use drocsid_store::StoreError;
+use drocsid_store::entities::users;
+use drocsid_store::repositories::{TokenKind, auth_tokens, identities, users as user_repo};
+use sea_orm::entity::prelude::DateTimeWithTimeZone;
+use sea_orm::{DatabaseConnection, SqlErr, TransactionTrait};
+use uuid::Uuid;
+
+use crate::{
+    AccessClaims, AccessTokenIssuer, AuthError, OpaqueToken, PasswordHasher, digest_opaque_token,
+};
+
+/// Minimum password length accepted at registration.
+pub const PASSWORD_MIN_LENGTH: usize = 8;
+/// Maximum password length accepted at registration.
+pub const PASSWORD_MAX_LENGTH: usize = 128;
+/// Minimum handle length.
+pub const HANDLE_MIN_LENGTH: usize = 2;
+/// Maximum handle length.
+pub const HANDLE_MAX_LENGTH: usize = 32;
+/// Maximum display name length.
+pub const DISPLAY_NAME_MAX_LENGTH: usize = 64;
+/// Maximum e-mail length.
+pub const EMAIL_MAX_LENGTH: usize = 254;
+
+/// Registration input.
+#[derive(Debug, Clone, Copy)]
+pub struct RegisterInput<'a> {
+    pub email: &'a str,
+    pub handle: &'a str,
+    pub password: &'a str,
+    pub display_name: &'a str,
+}
+
+/// Session returned by login and guest entry.
+pub struct IssuedSession {
+    pub user: users::Model,
+    pub email_verified: bool,
+    pub access_token: String,
+    pub refresh_token: String,
+}
+
+/// Token pair returned by refresh rotation.
+pub struct RefreshedTokens {
+    pub access_token: String,
+    pub refresh_token: String,
+}
+
+/// Account flows: registration, login, guests, refresh rotation, and logout.
+#[derive(Clone)]
+pub struct AuthService {
+    auth_db: DatabaseConnection,
+    passwords: PasswordHasher,
+    issuer: AccessTokenIssuer,
+    refresh_ttl_secs: u64,
+}
+
+impl AuthService {
+    /// Builds the service from a caller-provided auth pool and token configuration.
+    pub fn new(
+        auth_db: DatabaseConnection,
+        passwords: PasswordHasher,
+        issuer: AccessTokenIssuer,
+        refresh_ttl_secs: u64,
+    ) -> Result<Self, AuthError> {
+        if refresh_ttl_secs == 0 || i64::try_from(refresh_ttl_secs).is_err() {
+            return Err(AuthError::InvalidKey(
+                "refresh token ttl must fit in a positive i64".to_owned(),
+            ));
+        }
+
+        Ok(Self {
+            auth_db,
+            passwords,
+            issuer,
+            refresh_ttl_secs,
+        })
+    }
+
+    /// Creates an account and its password identity. Tokens are issued on login.
+    pub async fn register(&self, input: RegisterInput<'_>) -> Result<users::Model, AuthError> {
+        let email = normalize_email(input.email)?;
+        let handle = normalize_handle(input.handle)?;
+        let display_name = normalize_display_name(input.display_name)?;
+        validate_password(input.password)?;
+
+        let password = input.password.to_owned();
+        let passwords = self.passwords.clone();
+        let secret_hash = tokio::task::spawn_blocking(move || passwords.hash(&password))
+            .await
+            .map_err(|err| AuthError::PasswordHash(err.to_string()))??;
+
+        let user_id = Uuid::now_v7();
+        let tx = self.auth_db.begin().await?;
+
+        let user = user_repo::insert_user(
+            &tx,
+            user_repo::NewUser {
+                id: user_id,
+                handle: &handle,
+                display_name: &display_name,
+                email: Some(&email),
+                is_guest: false,
+            },
+        )
+        .await
+        .map_err(map_registration_error)?;
+
+        identities::insert_password_identity(&tx, Uuid::now_v7(), user_id, &email, &secret_hash)
+            .await
+            .map_err(map_registration_error)?;
+
+        tx.commit().await?;
+        Ok(user)
+    }
+
+    /// Verifies the password and issues a new access/refresh pair.
+    pub async fn login(&self, email: &str, password: &str) -> Result<IssuedSession, AuthError> {
+        let email = normalize_email(email).map_err(|_| AuthError::InvalidCredentials)?;
+
+        let identity = identities::find_password_identity(&self.auth_db, &email)
+            .await?
+            .ok_or(AuthError::InvalidCredentials)?;
+        let Some(secret_hash) = identity.secret_hash.clone() else {
+            return Err(AuthError::InvalidCredentials);
+        };
+
+        let password = password.to_owned();
+        let passwords = self.passwords.clone();
+        let valid = tokio::task::spawn_blocking(move || passwords.verify(&password, &secret_hash))
+            .await
+            .map_err(|err| AuthError::PasswordHash(err.to_string()))??;
+
+        if !valid {
+            return Err(AuthError::InvalidCredentials);
+        }
+
+        let user = user_repo::find_user_for_auth_by_id(&self.auth_db, identity.user_id)
+            .await?
+            .ok_or(AuthError::InvalidCredentials)?;
+
+        let email_verified = identity.email_verified_at.is_some();
+        self.issue_session(user, email_verified).await
+    }
+
+    /// Creates a guest account with room-only scope. The device id is validated but not stored.
+    pub async fn guest(&self, device_id: &str) -> Result<IssuedSession, AuthError> {
+        if device_id.trim().is_empty() {
+            return Err(AuthError::InvalidInput("device_id".to_owned()));
+        }
+
+        let user_id = Uuid::now_v7();
+        let raw = Uuid::now_v7().simple().to_string();
+        let handle = format!("guest_{}", &raw[20..]);
+
+        let tx = self.auth_db.begin().await?;
+        let user = user_repo::insert_user(
+            &tx,
+            user_repo::NewUser {
+                id: user_id,
+                handle: &handle,
+                display_name: "Convidado",
+                email: None,
+                is_guest: true,
+            },
+        )
+        .await
+        .map_err(map_registration_error)?;
+        tx.commit().await?;
+
+        self.issue_session(user, false).await
+    }
+
+    /// Rotates a refresh token. Reusing a consumed token revokes the whole family.
+    pub async fn refresh(&self, raw_token: &str) -> Result<RefreshedTokens, AuthError> {
+        let digest = digest_opaque_token(raw_token);
+        let tx = self.auth_db.begin().await?;
+
+        let token = auth_tokens::find_token_by_hash_for_update(&tx, &digest)
+            .await?
+            .ok_or(AuthError::InvalidToken)?;
+
+        if TokenKind::from_db(&token.kind)? != TokenKind::Refresh {
+            return Err(AuthError::InvalidToken);
+        }
+
+        if token.used_at.is_some() {
+            auth_tokens::revoke_family(&tx, token.family_id).await?;
+            tx.commit().await?;
+            return Err(AuthError::InvalidToken);
+        }
+
+        let now = Utc::now().fixed_offset();
+        if token.expires_at <= now {
+            auth_tokens::delete_token(&tx, token.id).await?;
+            tx.commit().await?;
+            return Err(AuthError::ExpiredToken);
+        }
+
+        if !auth_tokens::mark_token_used(&tx, token.id).await? {
+            return Err(AuthError::InvalidToken);
+        }
+
+        let next = OpaqueToken::generate();
+        auth_tokens::insert_token(
+            &tx,
+            auth_tokens::NewToken {
+                id: Uuid::now_v7(),
+                user_id: token.user_id,
+                kind: TokenKind::Refresh,
+                token_hash: next.hash(),
+                family_id: token.family_id,
+                expires_at: self.refresh_expiry()?,
+            },
+        )
+        .await?;
+
+        tx.commit().await?;
+
+        let access = self.issuer.issue(token.user_id)?;
+        Ok(RefreshedTokens {
+            access_token: access.token,
+            refresh_token: next.value().to_owned(),
+        })
+    }
+
+    /// Revokes the refresh family. Always succeeds to avoid token enumeration.
+    pub async fn logout(&self, raw_token: &str) -> Result<(), AuthError> {
+        let digest = digest_opaque_token(raw_token);
+        let tx = self.auth_db.begin().await?;
+
+        if let Some(token) = auth_tokens::find_token_by_hash(&tx, &digest).await? {
+            auth_tokens::revoke_family(&tx, token.family_id).await?;
+        }
+
+        tx.commit().await?;
+        Ok(())
+    }
+
+    /// Validates an access token and returns its claims.
+    pub fn verify_access(&self, token: &str) -> Result<AccessClaims, AuthError> {
+        self.issuer.verify(token)
+    }
+
+    /// Loads the private account view for `GET /v1/users/@me`.
+    pub async fn self_user(&self, user_id: Uuid) -> Result<(users::Model, bool), AuthError> {
+        let user = user_repo::find_user_for_auth_by_id(&self.auth_db, user_id)
+            .await?
+            .ok_or(AuthError::InvalidToken)?;
+        let verified = identities::find_identity_for_user(
+            &self.auth_db,
+            user_id,
+            identities::PASSWORD_PROVIDER,
+        )
+        .await?
+        .and_then(|identity| identity.email_verified_at)
+        .is_some();
+
+        Ok((user, verified))
+    }
+
+    async fn issue_session(
+        &self,
+        user: users::Model,
+        email_verified: bool,
+    ) -> Result<IssuedSession, AuthError> {
+        let access = self.issuer.issue(user.id)?;
+        let refresh = OpaqueToken::generate();
+
+        let tx = self.auth_db.begin().await?;
+        auth_tokens::insert_token(
+            &tx,
+            auth_tokens::NewToken {
+                id: Uuid::now_v7(),
+                user_id: user.id,
+                kind: TokenKind::Refresh,
+                token_hash: refresh.hash(),
+                family_id: Uuid::now_v7(),
+                expires_at: self.refresh_expiry()?,
+            },
+        )
+        .await?;
+        tx.commit().await?;
+
+        Ok(IssuedSession {
+            user,
+            email_verified,
+            access_token: access.token,
+            refresh_token: refresh.value().to_owned(),
+        })
+    }
+
+    fn refresh_expiry(&self) -> Result<DateTimeWithTimeZone, AuthError> {
+        let ttl = i64::try_from(self.refresh_ttl_secs)
+            .map_err(|_| AuthError::InvalidKey("refresh ttl overflow".to_owned()))?;
+        Ok((Utc::now() + Duration::seconds(ttl)).fixed_offset())
+    }
+}
+
+fn normalize_email(raw: &str) -> Result<String, AuthError> {
+    let email = raw.trim().to_ascii_lowercase();
+    let invalid = email.is_empty()
+        || email.len() > EMAIL_MAX_LENGTH
+        || email.chars().any(char::is_whitespace)
+        || !email.contains('@')
+        || email.starts_with('@')
+        || email.ends_with('@');
+
+    if invalid {
+        return Err(AuthError::InvalidInput("email".to_owned()));
+    }
+
+    Ok(email)
+}
+
+fn normalize_handle(raw: &str) -> Result<String, AuthError> {
+    let handle = raw.trim().to_ascii_lowercase();
+    let length = handle.chars().count();
+    let valid_chars = handle
+        .chars()
+        .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-' || c == '.');
+
+    if !(HANDLE_MIN_LENGTH..=HANDLE_MAX_LENGTH).contains(&length) || !valid_chars {
+        return Err(AuthError::InvalidInput("handle".to_owned()));
+    }
+
+    Ok(handle)
+}
+
+fn normalize_display_name(raw: &str) -> Result<String, AuthError> {
+    let name = raw.trim();
+    let length = name.chars().count();
+
+    if length == 0 || length > DISPLAY_NAME_MAX_LENGTH || name.chars().any(char::is_control) {
+        return Err(AuthError::InvalidInput("display_name".to_owned()));
+    }
+
+    Ok(name.to_owned())
+}
+
+fn validate_password(password: &str) -> Result<(), AuthError> {
+    let length = password.chars().count();
+    if !(PASSWORD_MIN_LENGTH..=PASSWORD_MAX_LENGTH).contains(&length) {
+        return Err(AuthError::InvalidInput("password".to_owned()));
+    }
+    Ok(())
+}
+
+fn map_registration_error(error: StoreError) -> AuthError {
+    if let StoreError::Db(err) = &error
+        && matches!(err.sql_err(), Some(SqlErr::UniqueConstraintViolation(_)))
+    {
+        return AuthError::Conflict("handle or email already in use".to_owned());
+    }
+    AuthError::Store(error)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn normalizes_email_and_handle() {
+        assert_eq!(
+            normalize_email("  Alice@Example.COM ").expect("email"),
+            "alice@example.com"
+        );
+        assert_eq!(normalize_handle("  Alice_01 ").expect("handle"), "alice_01");
+    }
+
+    #[test]
+    fn rejects_invalid_credentials_input() {
+        assert!(normalize_email("no-at-sign").is_err());
+        assert!(normalize_handle("a").is_err());
+        assert!(normalize_handle("has space").is_err());
+        assert!(validate_password("short").is_err());
+        assert!(validate_password(&"x".repeat(PASSWORD_MAX_LENGTH + 1)).is_err());
+    }
+
+    #[test]
+    fn validates_display_name() {
+        assert!(normalize_display_name("  Alice  ").is_ok());
+        assert!(normalize_display_name("   ").is_err());
+    }
+}

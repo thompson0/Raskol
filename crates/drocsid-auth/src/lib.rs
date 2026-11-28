@@ -6,9 +6,14 @@
 //! a token arrives in an `Authorization` header or an httpOnly cookie.
 
 pub mod password;
+pub mod service;
 pub mod tokens;
 
 pub use password::PasswordHasher;
+pub use service::{
+    AuthService, DISPLAY_NAME_MAX_LENGTH, EMAIL_MAX_LENGTH, HANDLE_MAX_LENGTH, HANDLE_MIN_LENGTH,
+    IssuedSession, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, RefreshedTokens, RegisterInput,
+};
 pub use tokens::{
     AccessClaims, AccessTokenIssuer, AuthKeys, IssuedAccessToken, OpaqueToken, TokenHash,
     digest_opaque_token,
@@ -27,6 +32,21 @@ pub enum AuthError {
 
     #[error("access token expired")]
     ExpiredToken,
+
+    #[error("invalid credentials")]
+    InvalidCredentials,
+
+    #[error("invalid input: {0}")]
+    InvalidInput(String),
+
+    #[error("conflict: {0}")]
+    Conflict(String),
+
+    #[error(transparent)]
+    Store(#[from] drocsid_store::StoreError),
+
+    #[error("database error: {0}")]
+    Db(#[from] drocsid_store::DbErr),
 
     #[error("invalid key material: {0}")]
     InvalidKey(String),

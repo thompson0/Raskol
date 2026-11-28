@@ -1223,6 +1223,7 @@ name = "drocsid-api"
 version = "0.1.0"
 dependencies = [
  "axum",
+ "drocsid-auth",
  "drocsid-cache",
  "drocsid-config",
  "drocsid-domain",
@@ -1245,12 +1246,16 @@ version = "0.1.0"
 dependencies = [
  "argon2",
  "base64 0.23.1",
+ "chrono",
+ "drocsid-store",
  "ed25519-dalek",
  "jsonwebtoken",
  "rand 0.10.4",
+ "sea-orm",
  "serde",
  "sha2",
  "thiserror",
+ "tokio",
  "uuid",
 ]
 
@@ -1364,6 +1369,7 @@ dependencies = [
  "anyhow",
  "axum",
  "drocsid-api",
+ "drocsid-auth",
  "drocsid-cache",
  "drocsid-config",
  "drocsid-obs",
