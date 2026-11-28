@@ -123,6 +123,22 @@
           "type": "object",
           "properties": {
             "data": {
+              "$ref": "#/$defs/SubscribeData"
+            },
+            "type": {
+              "type": "string",
+              "const": "subscribe"
+            }
+          },
+          "required": [
+            "type",
+            "data"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "data": {
               "$ref": "#/$defs/EmptyData"
             },
             "type": {
@@ -273,6 +289,26 @@
         "session_id",
         "user"
       ]
+    },
+    "SubscribeData": {
+      "description": "Visible guilds and conversations the client wants presence for.\n\nGuild and conversation scopes activate with `007-community` and `008-messaging`; until then the\nserver limits presence to the user and their friends.",
+      "type": "object",
+      "properties": {
+        "conversation_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "guild_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      }
     },
     "UserSummary": {
       "description": "Compact user representation included in gateway snapshots.",

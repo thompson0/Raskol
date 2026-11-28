@@ -6,7 +6,7 @@ use anyhow::{Context, bail};
 use raskol_api::ApiDoc;
 use raskol_protocol::{
     ChatSendData, ErrorCode, GatewayWsSchema, PresenceSetData, PresenceStatus, PresenceUpdatedData,
-    SessionReadyData, SignalingWsSchema, UserSummary, WsEnvelope, WsErrorData,
+    SessionReadyData, SignalingWsSchema, SubscribeData, UserSummary, WsEnvelope, WsErrorData,
 };
 use schemars::schema_for;
 use ts_rs::TS;
@@ -168,6 +168,20 @@ fn render_contract_files() -> anyhow::Result<BTreeMap<PathBuf, String>> {
         serde_json::to_string_pretty(&presence_set_fixture)? + "\n",
     );
 
+    let subscribe_fixture = WsEnvelope::new(
+        Uuid::parse_str("01933f00-0000-7000-8000-000000000005")?,
+        "subscribe",
+        sample_ts,
+        SubscribeData {
+            guild_ids: vec![Uuid::parse_str("01933f00-0000-7000-8000-000000000040")?],
+            conversation_ids: vec![Uuid::parse_str("01933f00-0000-7000-8000-000000000020")?],
+        },
+    );
+    files.insert(
+        PathBuf::from("fixtures/subscribe.json"),
+        serde_json::to_string_pretty(&subscribe_fixture)? + "\n",
+    );
+
     Ok(files)
 }
 
@@ -191,6 +205,7 @@ fn export_ts_bindings(ts_dir: &Path) -> anyhow::Result<()> {
     raskol_protocol::GatewayClientMessage::export_all(&cfg)?;
     raskol_protocol::GatewayServerMessage::export_all(&cfg)?;
     raskol_protocol::PresenceSetData::export_all(&cfg)?;
+    raskol_protocol::SubscribeData::export_all(&cfg)?;
     raskol_protocol::RegisterRequest::export_all(&cfg)?;
     raskol_protocol::RegisterResponse::export_all(&cfg)?;
     raskol_protocol::LoginRequest::export_all(&cfg)?;

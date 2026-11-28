@@ -1,5 +1,6 @@
 //! Account WebSocket gateway: auth on upgrade, `session.ready`, and presence.
 
+use std::collections::HashSet;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use axum::extract::State;
@@ -10,15 +11,42 @@ use raskol_cache::CacheClient;
 use raskol_gateway::{GatewayHub, PRESENCE_TTL_SECS, presence_key};
 use raskol_protocol::{
     EmptyData, ErrorCode, PresenceSetData, PresenceStatus, PresenceUpdatedData, SessionReadyData,
-    UserSummary, WsEnvelope, WsErrorData,
+    SubscribeData, UserSummary, WsEnvelope, WsErrorData,
 };
+use raskol_store::repositories::relationships as relationship_repo;
 use serde::Serialize;
 use serde_json::Value;
 use tokio::sync::broadcast;
 use uuid::Uuid;
 
 use crate::auth::{authenticated, map_auth_error};
-use crate::{ApiError, AppState};
+use crate::{ApiError, AppState, app_db, map_store_error};
+
+/// Guild/conversation scopes sent by `subscribe`.
+///
+/// They are stored for the community and messaging slices; until those tables exist, presence is
+/// limited to the user and their friends.
+#[derive(Default)]
+struct Subscription {
+    guild_ids: HashSet<Uuid>,
+    conversation_ids: HashSet<Uuid>,
+}
+
+struct GatewaySession {
+    status: PresenceStatus,
+    activity: Option<String>,
+    subscription: Subscription,
+}
+
+impl Default for GatewaySession {
+    fn default() -> Self {
+        Self {
+            status: PresenceStatus::Online,
+            activity: None,
+            subscription: Subscription::default(),
+        }
+    }
+}
 
 /// Upgrades an authenticated request to the account gateway.
 pub async fn gateway(
@@ -39,6 +67,7 @@ pub async fn gateway(
         .cache
         .clone()
         .ok_or_else(|| ApiError::service_unavailable("presence requires Redis", &trace))?;
+    let friends = visible_users(&state, claims.sub, &trace).await?;
 
     let summary = UserSummary {
         id: user.id,
@@ -48,7 +77,35 @@ pub async fn gateway(
         is_guest: user.is_guest,
     };
 
-    Ok(ws.on_upgrade(move |socket| handle_socket(socket, summary, cache, state.gateway.clone())))
+    Ok(ws.on_upgrade(move |socket| {
+        handle_socket(socket, summary, cache, state.gateway.clone(), friends)
+    }))
+}
+
+async fn visible_users(
+    state: &AppState,
+    user_id: Uuid,
+    trace: &str,
+) -> Result<HashSet<Uuid>, ApiError> {
+    let db = app_db(state, trace)?;
+    let tx = raskol_store::transaction_for_user(db, user_id, trace)
+        .await
+        .map_err(|error| map_store_error(error, trace))?;
+    let rows = relationship_repo::list_for_user(&tx, user_id)
+        .await
+        .map_err(|error| map_store_error(error, trace))?;
+
+    let mut visible = HashSet::from([user_id]);
+    for row in rows {
+        if row.user_id == user_id && row.kind == "friend" {
+            visible.insert(row.target_id);
+        }
+    }
+
+    tx.commit()
+        .await
+        .map_err(|error| map_store_error(raskol_store::StoreError::Db(error), trace))?;
+    Ok(visible)
 }
 
 async fn handle_socket(
@@ -56,8 +113,10 @@ async fn handle_socket(
     user: UserSummary,
     cache: CacheClient,
     hub: GatewayHub,
+    friends: HashSet<Uuid>,
 ) {
     let mut receiver = hub.subscribe();
+    let mut session = GatewaySession::default();
 
     let ready = WsEnvelope::new(
         Uuid::now_v7(),
@@ -72,16 +131,15 @@ async fn handle_socket(
         return;
     }
 
-    let mut status = PresenceStatus::Online;
-    let mut activity: Option<String> = None;
-
-    if let Err(error) = persist_presence(&cache, user.id, status, activity.as_deref()).await {
+    if let Err(error) =
+        persist_presence(&cache, user.id, session.status, session.activity.as_deref()).await
+    {
         tracing::warn!(%error, "failed to persist initial presence");
     }
     hub.publish(PresenceUpdatedData {
         user_id: user.id,
-        status,
-        activity: activity.clone(),
+        status: session.status,
+        activity: session.activity.clone(),
     });
 
     loop {
@@ -96,8 +154,7 @@ async fn handle_socket(
                             user.id,
                             &cache,
                             &hub,
-                            &mut status,
-                            &mut activity,
+                            &mut session,
                         )
                         .await
                         {
@@ -116,6 +173,9 @@ async fn handle_socket(
             event = receiver.recv() => {
                 match event {
                     Ok(event) => {
+                        if !friends.contains(&event.user_id) {
+                            continue;
+                        }
                         let envelope = WsEnvelope::new(
                             Uuid::now_v7(),
                             "presence.updated",
@@ -142,8 +202,7 @@ async fn handle_text(
     user_id: Uuid,
     cache: &CacheClient,
     hub: &GatewayHub,
-    status: &mut PresenceStatus,
-    activity: &mut Option<String>,
+    session: &mut GatewaySession,
 ) -> bool {
     let parsed: Value = match serde_json::from_str(text) {
         Ok(value) => value,
@@ -179,7 +238,8 @@ async fn handle_text(
     let message_type = parsed.get("type").and_then(Value::as_str).unwrap_or("");
     match message_type {
         "ping" => {
-            if let Err(error) = persist_presence(cache, user_id, *status, activity.as_deref()).await
+            if let Err(error) =
+                persist_presence(cache, user_id, session.status, session.activity.as_deref()).await
             {
                 tracing::warn!(%error, "failed to refresh presence");
             }
@@ -197,10 +257,11 @@ async fn handle_text(
                 .is_ok();
             };
 
-            *status = set.status;
-            *activity = set.activity.clone();
+            session.status = set.status;
+            session.activity = set.activity.clone();
 
-            if let Err(error) = persist_presence(cache, user_id, *status, activity.as_deref()).await
+            if let Err(error) =
+                persist_presence(cache, user_id, session.status, session.activity.as_deref()).await
             {
                 tracing::warn!(%error, "failed to persist presence");
                 return send_json(
@@ -218,6 +279,27 @@ async fn handle_text(
                     activity: set.activity,
                 });
             }
+            true
+        }
+        "subscribe" => {
+            let data = parsed.get("data").cloned().unwrap_or(Value::Null);
+            let Ok(subscribe) = serde_json::from_value::<SubscribeData>(data) else {
+                return send_json(
+                    socket,
+                    &error_envelope(id, ErrorCode::InvalidInput, "invalid subscribe payload"),
+                )
+                .await
+                .is_ok();
+            };
+
+            session.subscription.guild_ids = subscribe.guild_ids.into_iter().collect();
+            session.subscription.conversation_ids =
+                subscribe.conversation_ids.into_iter().collect();
+            tracing::debug!(
+                guilds = session.subscription.guild_ids.len(),
+                conversations = session.subscription.conversation_ids.len(),
+                "gateway subscription updated"
+            );
             true
         }
         "chat.send" => send_json(

@@ -38,7 +38,8 @@
 - [~] TTL 60 s e reconciliação (TTL no Redis pronto; reconciliação/snapshot pendente)
 - [ ] Inatividade pelo SO
 - [x] `invisible` / `dnd` / `idle`
-- [~] Assinatura preguiçosa (`subscribe`) (hoje o hub faz broadcast para todos)
+- [x] `subscribe` (guild/conversa) + filtro de presença por amizade/self
+- [~] Escopos de guild/conversa no filtro (dependem de 007/008)
 
 ## Store
 

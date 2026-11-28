@@ -2,8 +2,9 @@
 import type { ChatSendData } from "./ChatSendData";
 import type { EmptyData } from "./EmptyData";
 import type { PresenceSetData } from "./PresenceSetData";
+import type { SubscribeData } from "./SubscribeData";
 
 /**
  * Client-to-server gateway message variants.
  */
-export type GatewayClientMessage = { "type": "chat.send", "data": ChatSendData } | { "type": "presence.set", "data": PresenceSetData } | { "type": "ping", "data": EmptyData };
+export type GatewayClientMessage = { "type": "chat.send", "data": ChatSendData } | { "type": "presence.set", "data": PresenceSetData } | { "type": "subscribe", "data": SubscribeData } | { "type": "ping", "data": EmptyData };
