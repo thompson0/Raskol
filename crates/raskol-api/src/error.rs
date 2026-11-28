@@ -103,6 +103,18 @@ impl ApiError {
         )
     }
 
+    /// 429 when a rate-limit window is exhausted.
+    pub fn rate_limited(retry_after_ms: u64, trace_id: impl Into<String>) -> Self {
+        let mut error = Self::new(
+            StatusCode::TOO_MANY_REQUESTS,
+            ErrorCode::RateLimited,
+            "too many requests",
+            trace_id,
+        );
+        error.problem.retry_after_ms = Some(retry_after_ms);
+        error
+    }
+
     /// Builds a `ProblemDetails` response from a domain error and request `trace_id`.
     pub fn from_domain(err: &DomainError, trace_id: impl Into<String>) -> Self {
         let status = err.http_status();

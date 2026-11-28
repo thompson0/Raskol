@@ -117,13 +117,19 @@ pub async fn openapi_json() -> impl IntoResponse {
 #[cfg(test)]
 mod tests {
     use axum::body::Body;
+    use axum::extract::ConnectInfo;
     use axum::http::{Request, StatusCode};
     use raskol_config::AppConfig;
+    use std::net::{Ipv4Addr, SocketAddr};
     use std::sync::Arc;
     use tower::ServiceExt;
 
     use super::*;
     use crate::build_router;
+
+    fn peer() -> ConnectInfo<SocketAddr> {
+        ConnectInfo(SocketAddr::from((Ipv4Addr::LOCALHOST, 40_000)))
+    }
 
     fn test_state() -> AppState {
         let metrics = raskol_obs::init_metrics().expect("init metrics");
@@ -170,19 +176,18 @@ mod tests {
     #[tokio::test]
     async fn auth_routes_report_unavailable_without_service() {
         let app = build_router(test_state());
-        let resp = app
-            .oneshot(
-                Request::builder()
-                    .method("POST")
-                    .uri("/v1/auth/login")
-                    .header("content-type", "application/json")
-                    .body(Body::from(
-                        r#"{"email":"alice@example.test","password":"secret"}"#,
-                    ))
-                    .expect("request"),
-            )
-            .await
-            .expect("response");
+        let mut request = Request::builder()
+            .method("POST")
+            .uri("/v1/auth/login")
+            .header("content-type", "application/json")
+            .body(Body::from(
+                r#"{"email":"alice@example.test","password":"secret"}"#,
+            ))
+            .expect("request");
+        // `oneshot` bypasses the connection, so the peer address is injected by hand.
+        request.extensions_mut().insert(peer());
+
+        let resp = app.oneshot(request).await.expect("response");
 
         assert_eq!(resp.status(), StatusCode::SERVICE_UNAVAILABLE);
     }

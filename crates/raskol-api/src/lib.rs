@@ -5,6 +5,7 @@ pub mod error;
 pub mod gateway;
 pub mod mfa;
 pub mod openapi;
+pub mod rate_limit;
 pub mod relationships;
 pub mod routes;
 pub mod users;

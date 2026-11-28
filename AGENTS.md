@@ -69,9 +69,11 @@ Status: `backlog` → `draft` → `approved` → `in-progress` → `done`.
 | ADR-020 | Licença **AGPL-3.0-or-later** |
 | ADR-021 | **Nada de injeção/hook** em processo de jogo |
 | ADR-031 | Login próprio (e-mail + senha + verificação) no MVP; social depois |
-| ADR-032/033 | Mídia em **sa-east-1**; 50/8; simulcast 1080/720/540; Opus 48k |
+| ADR-032/033 | Mídia em **us-east-2** (ADR-040); 50/8; simulcast 1080/720/540; Opus 48k |
 | ADR-034 | Contrato v1 fechado; WS no Rust, sem ticket |
 | ADR-038 | Sem clipes nem gravação de transmissão |
+| ADR-039 | S3 de anexos em us-east-2 (SCP da organização) |
+| ADR-040 | Região única us-east-2 (SCP bloqueia sa-east-1) |
 
 Pendentes: **ADR-010** (frame vs RTP), **ADR-011** (dois PCs), **ADR-012** (simulcast),
 **ADR-013** (codecs). Detalhe em `docs/decisions.md`.

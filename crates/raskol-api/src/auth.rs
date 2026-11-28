@@ -1,9 +1,10 @@
 //! Auth, registration, guest, and private-profile HTTP handlers.
 
+use std::net::SocketAddr;
 use std::sync::Arc;
 
 use axum::Json;
-use axum::extract::State;
+use axum::extract::{ConnectInfo, State};
 use axum::http::{HeaderMap, StatusCode, header};
 use raskol_auth::{AccessClaims, AuthError, AuthService, LoginOutcome, RegisterInput};
 use raskol_obs::TRACE_ID_HEADER;
@@ -13,7 +14,7 @@ use raskol_protocol::{
 };
 use raskol_store::entities::users;
 
-use crate::{ApiError, AppState};
+use crate::{ApiError, AppState, rate_limit};
 
 /// Creates an account. Requires e-mail verification later, but issues no tokens yet.
 #[utoipa::path(
@@ -24,15 +25,25 @@ use crate::{ApiError, AppState};
     responses(
         (status = 201, description = "Account created", body = RegisterResponse),
         (status = 400, description = "Invalid input", body = ProblemDetails),
-        (status = 409, description = "Handle or e-mail already in use", body = ProblemDetails)
+        (status = 409, description = "Handle or e-mail already in use", body = ProblemDetails),
+        (status = 429, description = "Rate limited", body = ProblemDetails)
     )
 )]
 pub async fn register(
     State(state): State<AppState>,
+    ConnectInfo(peer): ConnectInfo<SocketAddr>,
     headers: HeaderMap,
     Json(request): Json<RegisterRequest>,
 ) -> Result<(StatusCode, Json<RegisterResponse>), ApiError> {
     let trace = trace_id(&headers);
+    let client = rate_limit::client_ip(&headers, peer);
+    rate_limit::check(
+        &state,
+        rate_limit::REGISTER_PER_IP,
+        &client.to_string(),
+        &trace,
+    )
+    .await?;
     let auth = auth_service(&state, &trace)?;
 
     let user = auth
@@ -62,15 +73,32 @@ pub async fn register(
     responses(
         (status = 200, description = "Session or MFA challenge", body = LoginResponse),
         (status = 400, description = "Invalid input", body = ProblemDetails),
-        (status = 401, description = "Invalid credentials", body = ProblemDetails)
+        (status = 401, description = "Invalid credentials", body = ProblemDetails),
+        (status = 429, description = "Rate limited", body = ProblemDetails)
     )
 )]
 pub async fn login(
     State(state): State<AppState>,
+    ConnectInfo(peer): ConnectInfo<SocketAddr>,
     headers: HeaderMap,
     Json(request): Json<LoginRequest>,
 ) -> Result<Json<LoginResponse>, ApiError> {
     let trace = trace_id(&headers);
+    let client = rate_limit::client_ip(&headers, peer);
+    rate_limit::check(
+        &state,
+        rate_limit::LOGIN_PER_IP,
+        &client.to_string(),
+        &trace,
+    )
+    .await?;
+    rate_limit::check(
+        &state,
+        rate_limit::LOGIN_PER_ACCOUNT,
+        &request.email,
+        &trace,
+    )
+    .await?;
     let auth = auth_service(&state, &trace)?;
 
     let outcome = auth
