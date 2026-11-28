@@ -19,7 +19,7 @@ Uma spec por funcionalidade. `plan.md` e `tasks.md` são criados **ao iniciar** 
 |---|---|---|---|---|
 | 000 | [foundation](./specs/000-foundation/spec.md) | repo, contrato v0, CI, ambiente, observabilidade | M0 | **done** |
 | 001 | [identity](./specs/001-identity/spec.md) | conta, sessão, perfil, amigos, presença | M1/M3 | **in-progress** |
-| 002 | [media-core](./specs/002-media-core/spec.md) | salas, sinalização, SFU, simulcast, QoE | M1–M2 | backlog |
+| 002 | [media-core](./specs/002-media-core/spec.md) | salas, sinalização, SFU, simulcast, QoE | M1–M2 | **approved** |
 | 003 | [voice](./specs/003-voice/spec.md) | voz em canal/DM, PTT, áudio, dispositivos | M2 | backlog |
 | 004 | [video-camera](./specs/004-video-camera/spec.md) | câmera, grade, foco, assinatura seletiva | M2 | backlog |
 | 005 | [screen-share](./specs/005-screen-share/spec.md) | compartilhar tela/janela, presets, assistir | M1–M2 | backlog |

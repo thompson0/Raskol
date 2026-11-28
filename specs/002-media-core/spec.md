@@ -1,6 +1,6 @@
 # 002 — Media core
 
-> **Status:** backlog · **Marco:** M1–M2 · **Dono:** back · **Depende de:** [001](../001-identity/spec.md) · **Habilita:** 003, 004, 005, 006
+> **Status:** approved · **Marco:** M1–M2 · **Dono:** back · **Depende de:** [001](../001-identity/spec.md) · **Habilita:** 003, 004, 005, 006
 
 ## Problema
 
