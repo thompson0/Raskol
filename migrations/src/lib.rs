@@ -6,6 +6,7 @@ mod m20261126_000001_bootstrap;
 mod m20261126_000002_local_role_passwords;
 mod m20261126_000003_identity;
 mod m20261128_000001_relationship_helpers;
+mod m20261128_000002_mfa;
 
 /// Workspace database migrator.
 pub struct Migrator;
@@ -18,6 +19,7 @@ impl MigratorTrait for Migrator {
             Box::new(m20261126_000002_local_role_passwords::Migration),
             Box::new(m20261126_000003_identity::Migration),
             Box::new(m20261128_000001_relationship_helpers::Migration),
+            Box::new(m20261128_000002_mfa::Migration),
         ]
     }
 }

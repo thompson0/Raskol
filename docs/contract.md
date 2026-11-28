@@ -116,6 +116,7 @@ cria uma sessão nova.
 | Grupo | Rotas |
 |---|---|
 | Auth | `POST /v1/auth/register`, `/login`, `/guest`, `/refresh`, `/logout`, `/verify-email`, `/password-reset` |
+| MFA | `POST /v1/auth/mfa/totp/enroll`, `/totp/confirm`, `/verify`, `/disable`, `/recovery-codes` |
 | Usuário | `GET/PATCH /v1/users/@me`, `GET /v1/users/{id}` |
 | Relações | `GET /v1/relationships`, `PUT/DELETE /v1/relationships/{user_id}` |
 | Guilds | `POST /v1/guilds`, `GET/PATCH/DELETE /v1/guilds/{id}`, membros, papéis, banimentos |
@@ -129,6 +130,9 @@ cria uma sessão nova.
 | Infra | `GET /v1/ice`, `/healthz`, `/readyz`, `/metrics`, `/version`, `/openapi.json` |
 
 **Paginação:** cursor `before`/`after` + `limit ≤ 100`; nunca `offset`. Ordem por UUIDv7.
+**Login:** `POST /v1/auth/login` devolve `status: "ok"` + `session` ou, para contas com MFA ativo,
+`status: "mfa_required"` + `challenge_token` e `expires_in`. O challenge vai em
+`POST /v1/auth/mfa/verify` com o código TOTP ou recovery.
 **Idempotência:** `nonce` nas mensagens; `Idempotency-Key` nas escritas REST.
 **Relações:** `PUT` com `kind=friend` envia pedido ou aceita um recebido; `kind=blocked` bloqueia;
 `DELETE` remove amizade, cancela pedido ou desbloqueia.
@@ -259,6 +263,9 @@ por participante.
 | `invalid_credentials` | 401 | e-mail/senha inválidos (sempre genérico) |
 | `invalid_input` | 400 | payload inválido (handle, senha, e-mail) |
 | `email_not_verified` | 403 | conta não verificada tentando ação que exige verificação |
+| `mfa_invalid` | 401 | código TOTP/recovery inválido |
+| `mfa_not_enabled` | 409 | operação de MFA sem fator ativo |
+| `challenge_expired` | 401 | desafio de MFA ausente/expirado |
 | `missing_permission` | 403 | sem permissão |
 | `not_found` | 404 | inexistente/invisível |
 | `conflict` | 409 | estado incompatível |

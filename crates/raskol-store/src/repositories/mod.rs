@@ -6,6 +6,7 @@
 
 pub mod auth_tokens;
 pub mod identities;
+pub mod mfa;
 pub mod relationships;
 pub mod users;
 

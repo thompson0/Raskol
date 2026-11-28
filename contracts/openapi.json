@@ -121,11 +121,11 @@
         },
         "responses": {
           "200": {
-            "description": "Authenticated session",
+            "description": "Session or MFA challenge",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AuthSession"
+                  "$ref": "#/components/schemas/LoginResponse"
                 }
               }
             }
@@ -173,6 +173,264 @@
         "responses": {
           "204": {
             "description": "Session revoked"
+          }
+        }
+      }
+    },
+    "/v1/auth/mfa/disable": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Disables TOTP and removes recovery codes after re-authentication.",
+        "operationId": "disable",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MfaReauthRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "MFA disabled"
+          },
+          "401": {
+            "description": "Invalid password or code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MFA not enabled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/v1/auth/mfa/recovery-codes": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Regenerates recovery codes after re-authentication.",
+        "operationId": "recovery_codes",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MfaReauthRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "New recovery codes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryCodesResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid password or code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MFA not enabled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/v1/auth/mfa/totp/confirm": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Confirms the pending TOTP factor and returns recovery codes once.",
+        "operationId": "confirm",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TotpConfirmRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "MFA activated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryCodesResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MFA already enabled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/v1/auth/mfa/totp/enroll": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Starts TOTP enrollment and returns the secret + otpauth URL.",
+        "operationId": "enroll",
+        "responses": {
+          "200": {
+            "description": "Pending TOTP factor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TotpEnrollResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MFA already enabled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/v1/auth/mfa/verify": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Verifies a login MFA challenge and returns a session.",
+        "operationId": "verify",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MfaVerifyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Authenticated session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthSession"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid code or expired challenge",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         }
       }
@@ -612,6 +870,9 @@
           "invalid_credentials",
           "invalid_input",
           "email_not_verified",
+          "mfa_invalid",
+          "mfa_not_enabled",
+          "challenge_expired",
           "missing_permission",
           "not_found",
           "conflict",
@@ -665,6 +926,53 @@
           }
         }
       },
+      "LoginResponse": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "session",
+              "status"
+            ],
+            "properties": {
+              "session": {
+                "$ref": "#/components/schemas/AuthSession"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "ok"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "challenge_token",
+              "expires_in",
+              "status"
+            ],
+            "properties": {
+              "challenge_token": {
+                "type": "string"
+              },
+              "expires_in": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "mfa_required"
+                ]
+              }
+            }
+          }
+        ],
+        "description": "Login outcome: a full session or a short-lived MFA challenge."
+      },
       "LogoutRequest": {
         "type": "object",
         "description": "Logout payload; revokes the refresh-token family.",
@@ -673,6 +981,38 @@
         ],
         "properties": {
           "refresh_token": {
+            "type": "string"
+          }
+        }
+      },
+      "MfaReauthRequest": {
+        "type": "object",
+        "description": "Re-authentication for disabling MFA or regenerating recovery codes.",
+        "required": [
+          "password",
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          }
+        }
+      },
+      "MfaVerifyRequest": {
+        "type": "object",
+        "description": "Verifies an MFA challenge.",
+        "required": [
+          "challenge_token",
+          "code"
+        ],
+        "properties": {
+          "challenge_token": {
+            "type": "string"
+          },
+          "code": {
             "type": "string"
           }
         }
@@ -776,6 +1116,21 @@
           },
           "status": {
             "type": "string"
+          }
+        }
+      },
+      "RecoveryCodesResponse": {
+        "type": "object",
+        "description": "Recovery codes returned exactly once after confirmation/regeneration.",
+        "required": [
+          "recovery_codes"
+        ],
+        "properties": {
+          "recovery_codes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -917,7 +1272,8 @@
           "handle",
           "display_name",
           "is_guest",
-          "email_verified"
+          "email_verified",
+          "mfa_enabled"
         ],
         "properties": {
           "avatar_url": {
@@ -959,6 +1315,9 @@
           },
           "is_guest": {
             "type": "boolean"
+          },
+          "mfa_enabled": {
+            "type": "boolean"
           }
         }
       },
@@ -974,6 +1333,34 @@
             "type": "string"
           },
           "refresh_token": {
+            "type": "string"
+          }
+        }
+      },
+      "TotpConfirmRequest": {
+        "type": "object",
+        "description": "Confirms a pending TOTP factor.",
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          }
+        }
+      },
+      "TotpEnrollResponse": {
+        "type": "object",
+        "description": "Response for starting TOTP enrollment.",
+        "required": [
+          "secret",
+          "otpauth_url"
+        ],
+        "properties": {
+          "otpauth_url": {
+            "type": "string"
+          },
+          "secret": {
             "type": "string"
           }
         }

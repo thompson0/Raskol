@@ -5,9 +5,9 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, bail};
 use raskol_api::ApiDoc;
 use raskol_protocol::{
-    ChatSendData, ErrorCode, GatewayWsSchema, PresenceSetData, PresenceStatus, PresenceUpdatedData,
-    RelationshipKind, RelationshipRemovedData, RelationshipUpdatedData, SessionReadyData,
-    SignalingWsSchema, SubscribeData, UserSummary, WsEnvelope, WsErrorData,
+    ChatSendData, ErrorCode, GatewayWsSchema, LoginResponse, PresenceSetData, PresenceStatus,
+    PresenceUpdatedData, RelationshipKind, RelationshipRemovedData, RelationshipUpdatedData,
+    SessionReadyData, SignalingWsSchema, SubscribeData, UserSummary, WsEnvelope, WsErrorData,
 };
 use schemars::schema_for;
 use ts_rs::TS;
@@ -214,6 +214,15 @@ fn render_contract_files() -> anyhow::Result<BTreeMap<PathBuf, String>> {
         serde_json::to_string_pretty(&relationship_removed_fixture)? + "\n",
     );
 
+    let mfa_fixture = LoginResponse::MfaRequired {
+        challenge_token: "mfa-challenge-token".to_owned(),
+        expires_in: 300,
+    };
+    files.insert(
+        PathBuf::from("fixtures/login.mfa_required.json"),
+        serde_json::to_string_pretty(&mfa_fixture)? + "\n",
+    );
+
     Ok(files)
 }
 
@@ -241,6 +250,12 @@ fn export_ts_bindings(ts_dir: &Path) -> anyhow::Result<()> {
     raskol_protocol::RegisterRequest::export_all(&cfg)?;
     raskol_protocol::RegisterResponse::export_all(&cfg)?;
     raskol_protocol::LoginRequest::export_all(&cfg)?;
+    raskol_protocol::LoginResponse::export_all(&cfg)?;
+    raskol_protocol::TotpEnrollResponse::export_all(&cfg)?;
+    raskol_protocol::TotpConfirmRequest::export_all(&cfg)?;
+    raskol_protocol::RecoveryCodesResponse::export_all(&cfg)?;
+    raskol_protocol::MfaVerifyRequest::export_all(&cfg)?;
+    raskol_protocol::MfaReauthRequest::export_all(&cfg)?;
     raskol_protocol::GuestRequest::export_all(&cfg)?;
     raskol_protocol::RefreshRequest::export_all(&cfg)?;
     raskol_protocol::LogoutRequest::export_all(&cfg)?;

@@ -22,10 +22,11 @@ pub use gateway::{
     RelationshipUpdatedData, SessionReadyData, SubscribeData, UserSummary,
 };
 pub use identity::{
-    AuthSession, GuestRequest, LoginRequest, LogoutRequest, PasswordResetConfirmRequest,
-    PasswordResetRequest, RefreshRequest, RegisterRequest, RegisterResponse, Relationship,
-    RelationshipAction, RelationshipKind, RelationshipList, RelationshipUpdateRequest, SelfUser,
-    TokenPair, UpdateProfileRequest, UserProfile, VerifyEmailRequest,
+    AuthSession, GuestRequest, LoginRequest, LoginResponse, LogoutRequest, MfaReauthRequest,
+    MfaVerifyRequest, PasswordResetConfirmRequest, PasswordResetRequest, RecoveryCodesResponse,
+    RefreshRequest, RegisterRequest, RegisterResponse, Relationship, RelationshipAction,
+    RelationshipKind, RelationshipList, RelationshipUpdateRequest, SelfUser, TokenPair,
+    TotpConfirmRequest, TotpEnrollResponse, UpdateProfileRequest, UserProfile, VerifyEmailRequest,
 };
 pub use rest::{
     DependencyCheckStatus, HealthResponse, ReadyChecks, ReadyResponse, VersionResponse,

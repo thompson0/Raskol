@@ -5,11 +5,11 @@ use std::sync::Arc;
 use axum::Json;
 use axum::extract::State;
 use axum::http::{HeaderMap, StatusCode, header};
-use raskol_auth::{AccessClaims, AuthError, AuthService, RegisterInput};
+use raskol_auth::{AccessClaims, AuthError, AuthService, LoginOutcome, RegisterInput};
 use raskol_obs::TRACE_ID_HEADER;
 use raskol_protocol::{
-    AuthSession, GuestRequest, LoginRequest, LogoutRequest, ProblemDetails, RefreshRequest,
-    RegisterRequest, RegisterResponse, SelfUser, TokenPair,
+    AuthSession, ErrorCode, GuestRequest, LoginRequest, LoginResponse, LogoutRequest,
+    ProblemDetails, RefreshRequest, RegisterRequest, RegisterResponse, SelfUser, TokenPair,
 };
 use raskol_store::entities::users;
 
@@ -48,7 +48,7 @@ pub async fn register(
     Ok((
         StatusCode::CREATED,
         Json(RegisterResponse {
-            user: to_self_user(&user, false),
+            user: to_self_user(&user, false, false),
         }),
     ))
 }
@@ -60,7 +60,7 @@ pub async fn register(
     tag = "auth",
     request_body = LoginRequest,
     responses(
-        (status = 200, description = "Authenticated session", body = AuthSession),
+        (status = 200, description = "Session or MFA challenge", body = LoginResponse),
         (status = 400, description = "Invalid input", body = ProblemDetails),
         (status = 401, description = "Invalid credentials", body = ProblemDetails)
     )
@@ -69,20 +69,34 @@ pub async fn login(
     State(state): State<AppState>,
     headers: HeaderMap,
     Json(request): Json<LoginRequest>,
-) -> Result<Json<AuthSession>, ApiError> {
+) -> Result<Json<LoginResponse>, ApiError> {
     let trace = trace_id(&headers);
     let auth = auth_service(&state, &trace)?;
 
-    let session = auth
+    let outcome = auth
         .login(&request.email, &request.password)
         .await
         .map_err(|err| map_auth_error(err, &trace))?;
 
-    Ok(Json(AuthSession {
-        access_token: session.access_token,
-        refresh_token: session.refresh_token,
-        user: to_self_user(&session.user, session.email_verified),
-    }))
+    match outcome {
+        LoginOutcome::Session(session) => {
+            let session = *session;
+            Ok(Json(LoginResponse::Ok {
+                session: AuthSession {
+                    access_token: session.access_token,
+                    refresh_token: session.refresh_token,
+                    user: to_self_user(&session.user, session.email_verified, false),
+                },
+            }))
+        }
+        LoginOutcome::MfaRequired {
+            challenge_token,
+            expires_in,
+        } => Ok(Json(LoginResponse::MfaRequired {
+            challenge_token,
+            expires_in,
+        })),
+    }
 }
 
 /// Creates a room-scoped guest session.
@@ -112,7 +126,7 @@ pub async fn guest(
     Ok(Json(AuthSession {
         access_token: session.access_token,
         refresh_token: session.refresh_token,
-        user: to_self_user(&session.user, session.email_verified),
+        user: to_self_user(&session.user, session.email_verified, false),
     }))
 }
 
@@ -191,15 +205,18 @@ pub async fn me(
     let claims = auth
         .verify_access(token)
         .map_err(|err| map_auth_error(err, &trace))?;
-    let (user, email_verified) = auth
+    let (user, email_verified, mfa_enabled) = auth
         .self_user(claims.sub)
         .await
         .map_err(|err| map_auth_error(err, &trace))?;
 
-    Ok(Json(to_self_user(&user, email_verified)))
+    Ok(Json(to_self_user(&user, email_verified, mfa_enabled)))
 }
 
-fn auth_service<'a>(state: &'a AppState, trace: &str) -> Result<&'a Arc<AuthService>, ApiError> {
+pub(crate) fn auth_service<'a>(
+    state: &'a AppState,
+    trace: &str,
+) -> Result<&'a Arc<AuthService>, ApiError> {
     state
         .auth
         .as_ref()
@@ -238,7 +255,11 @@ fn bearer_token(headers: &HeaderMap) -> Option<&str> {
     Some(token)
 }
 
-pub(crate) fn to_self_user(user: &users::Model, email_verified: bool) -> SelfUser {
+pub(crate) fn to_self_user(
+    user: &users::Model,
+    email_verified: bool,
+    mfa_enabled: bool,
+) -> SelfUser {
     SelfUser {
         id: user.id,
         handle: user.handle.clone(),
@@ -249,6 +270,7 @@ pub(crate) fn to_self_user(user: &users::Model, email_verified: bool) -> SelfUse
         is_guest: user.is_guest,
         email: user.email.clone(),
         email_verified,
+        mfa_enabled,
     }
 }
 
@@ -261,6 +283,27 @@ pub(crate) fn map_auth_error(error: AuthError, trace: &str) -> ApiError {
         AuthError::Conflict(detail) => ApiError::conflict(detail, trace),
         AuthError::InvalidToken | AuthError::ExpiredToken => {
             ApiError::unauthorized("invalid or expired token", trace)
+        }
+        AuthError::MfaInvalid => ApiError::new(
+            StatusCode::UNAUTHORIZED,
+            ErrorCode::MfaInvalid,
+            "invalid MFA code",
+            trace,
+        ),
+        AuthError::ChallengeExpired => ApiError::new(
+            StatusCode::UNAUTHORIZED,
+            ErrorCode::ChallengeExpired,
+            "MFA challenge expired",
+            trace,
+        ),
+        AuthError::MfaNotEnabled => ApiError::new(
+            StatusCode::CONFLICT,
+            ErrorCode::MfaNotEnabled,
+            "MFA is not enabled",
+            trace,
+        ),
+        AuthError::MfaNotConfigured => {
+            ApiError::service_unavailable("MFA is not configured", trace)
         }
         _ => {
             tracing::error!(trace_id = trace, "internal auth failure");

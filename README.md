@@ -7,7 +7,7 @@ com baixo consumo no cliente e **egress baixo** no servidor.
 Backend **Rust** com SFU próprio (`str0m`); desktop **Tauri 2 + React**; mobile **React Native**.
 Projeto de portfólio, sem fins de lucro, equipe pequena.
 
-**Estado:** M0 concluído; M1 em andamento pela `001-identity` (auth).
+**Estado:** M0 concluído; M1 em fechamento — auth, perfil, relações, gateway e MFA (`013`) antes da `002`.
 
 ---
 
@@ -30,6 +30,7 @@ Uma spec por funcionalidade. `plan.md` e `tasks.md` são criados **ao iniciar** 
 | 010 | [notifications](./specs/010-notifications/spec.md) | desktop + push mobile, regra de dispositivo ativo | M4/M6 | backlog |
 | 011 | [mobile](./specs/011-mobile/spec.md) | app RN, CallKit, segundo plano, assistir | M6 | backlog |
 | 012 | [scale-ops](./specs/012-scale-ops/spec.md) | multi-nó, cascade, LL-HLS, gravação | M9 | backlog |
+| 013 | [mfa](./specs/013-mfa/spec.md) | TOTP + recovery codes opcional por usuário | M1.5 | **approved** |
 
 ### Estado da documentação
 
@@ -38,7 +39,7 @@ Uma spec por funcionalidade. `plan.md` e `tasks.md` são criados **ao iniciar** 
 | Contrato v1 | **fechado** (ADR-034) |
 | Modelo de dados + RLS | **fechado** (ADR-022/023/028–030) |
 | ADRs | 001–034 registradas; **010–013** dependem dos spikes S1–S3 |
-| Specs | `000` done · `001` in-progress · `002`–`012` backlog (plano/tarefas ao iniciar) |
+| Specs | `000` done · `001` in-progress · `013` approved · `002`–`012` backlog (plano/tarefas ao iniciar) |
 | Pendências | spikes S1–S3; stack de UI (front); 4K/cascade/E2EE (futuro) |
 
 ---
@@ -49,6 +50,7 @@ Uma spec por funcionalidade. `plan.md` e `tasks.md` são criados **ao iniciar** 
 make up              # Postgres, Redis, MinIO e coturn (healthy)
 make migrate         # aplica a migração de bootstrap (schemas, funções, RLS)
 make dev-keys        # gera as chaves Ed25519 locais em config/ (ignorado pelo git)
+make mfa-key         # imprime uma chave base64 para RASKOL_MFA_ENCRYPTION_KEY
 make run             # raskol-server em :8080
 make test            # cargo nextest run --workspace
 make gen-contracts   # regenera contracts/ e packages/contracts/src
@@ -107,6 +109,7 @@ Template mínimo de `spec.md`:
 |---|---|
 | **M0** | fundação: contrato v0, workspace, CI, ambiente |
 | **M1** | transmissão 1:1 (1 publica, 1 assiste) |
+| **M1.5** | MFA opcional (TOTP + recovery codes) antes da mídia |
 | **M2** | 1:N + voz + simulcast + QoE |
 | **M3** | comunidade: canais, mensagens, DMs, presença |
 | **M4** | beta fechado Windows: identidade, comunidade, chat, voz, vídeo, tela e desktop |

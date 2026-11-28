@@ -17,7 +17,8 @@ aparece online/ausente conforme o uso real do SO e gerencia amigos e bloqueios.
 **Dentro:** cadastro/login por e-mail e senha, verificação, reset, guest, refresh rotativo, perfil,
 amigos (pedido/aceite/remoção), bloqueio, presença (online/ausente/dnd/invisível), atividade opcional.
 
-**Fora:** OAuth (Google/Steam/Discord), 2FA, lista de dispositivos, sessões ativas (V1).
+**Fora:** OAuth (Google/Steam/Discord), lista de dispositivos, sessões ativas (V1). MFA agora é a
+spec [`013-mfa`](../013-mfa/spec.md).
 
 ## Requisitos
 

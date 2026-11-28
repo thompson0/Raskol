@@ -84,6 +84,52 @@ pub struct AuthSession {
     pub user: SelfUser,
 }
 
+/// Login outcome: a full session or a short-lived MFA challenge.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema, JsonSchema, TS)]
+#[serde(tag = "status", rename_all = "snake_case")]
+pub enum LoginResponse {
+    Ok {
+        session: AuthSession,
+    },
+    MfaRequired {
+        challenge_token: String,
+        expires_in: u64,
+    },
+}
+
+/// Response for starting TOTP enrollment.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema, JsonSchema, TS)]
+pub struct TotpEnrollResponse {
+    pub secret: String,
+    pub otpauth_url: String,
+}
+
+/// Confirms a pending TOTP factor.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema, JsonSchema, TS)]
+pub struct TotpConfirmRequest {
+    pub code: String,
+}
+
+/// Recovery codes returned exactly once after confirmation/regeneration.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema, JsonSchema, TS)]
+pub struct RecoveryCodesResponse {
+    pub recovery_codes: Vec<String>,
+}
+
+/// Verifies an MFA challenge.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema, JsonSchema, TS)]
+pub struct MfaVerifyRequest {
+    pub challenge_token: String,
+    pub code: String,
+}
+
+/// Re-authentication for disabling MFA or regenerating recovery codes.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema, JsonSchema, TS)]
+pub struct MfaReauthRequest {
+    pub password: String,
+    pub code: String,
+}
+
 /// Private account view (`GET /v1/users/@me`); includes e-mail fields only for the owner.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema, JsonSchema, TS)]
 pub struct SelfUser {
@@ -100,6 +146,7 @@ pub struct SelfUser {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub email: Option<String>,
     pub email_verified: bool,
+    pub mfa_enabled: bool,
 }
 
 /// Public profile view (`GET /v1/users/{id}`); never exposes e-mail.
@@ -207,6 +254,7 @@ mod tests {
                 is_guest: false,
                 email: Some("alice@example.com".to_owned()),
                 email_verified: true,
+                mfa_enabled: false,
             },
         };
 

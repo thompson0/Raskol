@@ -5,14 +5,20 @@
 //! audience, and key material are supplied by the caller. Transport adapters decide whether
 //! a token arrives in an `Authorization` header or an httpOnly cookie.
 
+pub mod mfa;
 pub mod password;
 pub mod service;
 pub mod tokens;
 
+pub use mfa::{
+    Challenge, EncryptedSecret, MfaCipher, MfaRuntime, generate_recovery_codes,
+    generate_totp_secret, hash_recovery_code, normalize_recovery_code,
+};
 pub use password::PasswordHasher;
 pub use service::{
     AuthService, DISPLAY_NAME_MAX_LENGTH, EMAIL_MAX_LENGTH, HANDLE_MAX_LENGTH, HANDLE_MIN_LENGTH,
-    IssuedSession, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, RefreshedTokens, RegisterInput,
+    IssuedSession, LoginOutcome, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, RefreshedTokens,
+    RegisterInput, TotpEnrollment,
 };
 pub use tokens::{
     AccessClaims, AccessTokenIssuer, AuthKeys, IssuedAccessToken, OpaqueToken, TokenHash,
@@ -38,6 +44,18 @@ pub enum AuthError {
 
     #[error("invalid input: {0}")]
     InvalidInput(String),
+
+    #[error("invalid MFA code")]
+    MfaInvalid,
+
+    #[error("MFA is not enabled")]
+    MfaNotEnabled,
+
+    #[error("MFA is not configured")]
+    MfaNotConfigured,
+
+    #[error("MFA challenge expired")]
+    ChallengeExpired,
 
     #[error("conflict: {0}")]
     Conflict(String),

@@ -3,6 +3,7 @@
 use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 use std::path::{Path, PathBuf};
 
+use base64::Engine as _;
 use figment::Figment;
 use figment::providers::{Format, Serialized, Toml};
 use serde::{Deserialize, Serialize};
@@ -37,6 +38,7 @@ pub struct AppConfig {
     pub database: DatabaseConfig,
     pub redis: RedisConfig,
     pub auth: AuthConfig,
+    pub mfa: MfaConfig,
     pub observability: ObservabilityConfig,
 }
 
@@ -76,6 +78,17 @@ pub struct AuthConfig {
     pub jwt_public_key_path: Option<PathBuf>,
 }
 
+/// Optional TOTP MFA configuration. Secrets are encrypted with the supplied key.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MfaConfig {
+    /// Base64-encoded 32-byte AES-256-GCM key. Empty disables MFA endpoints.
+    pub encryption_key: Option<String>,
+    pub key_id: String,
+    pub challenge_ttl_secs: u64,
+    pub max_attempts: u32,
+    pub issuer: String,
+}
+
 /// Logging, tracing, and OTLP configuration.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ObservabilityConfig {
@@ -109,6 +122,13 @@ impl Default for AppConfig {
                 jwt_kid: None,
                 jwt_private_key_path: None,
                 jwt_public_key_path: None,
+            },
+            mfa: MfaConfig {
+                encryption_key: None,
+                key_id: "v1".to_owned(),
+                challenge_ttl_secs: 300,
+                max_attempts: 5,
+                issuer: "Raskol".to_owned(),
             },
             observability: ObservabilityConfig {
                 log_level: "info,raskol=debug".to_owned(),
@@ -205,6 +225,33 @@ impl AppConfig {
                 "auth.refresh_ttl_secs must be greater than auth.access_ttl_secs".to_owned(),
             ));
         }
+        if self.mfa.challenge_ttl_secs == 0 {
+            return Err(ConfigError::Validation(
+                "mfa.challenge_ttl_secs must be greater than zero".to_owned(),
+            ));
+        }
+        if self.mfa.max_attempts == 0 {
+            return Err(ConfigError::Validation(
+                "mfa.max_attempts must be greater than zero".to_owned(),
+            ));
+        }
+        if self.mfa.issuer.trim().is_empty() || self.mfa.key_id.trim().is_empty() {
+            return Err(ConfigError::Validation(
+                "mfa.issuer and mfa.key_id must not be empty".to_owned(),
+            ));
+        }
+        if let Some(key) = &self.mfa.encryption_key {
+            let decoded = base64::engine::general_purpose::STANDARD
+                .decode(key.trim())
+                .map_err(|_| {
+                    ConfigError::Validation("mfa.encryption_key must be valid base64".to_owned())
+                })?;
+            if decoded.len() != 32 {
+                return Err(ConfigError::Validation(
+                    "mfa.encryption_key must decode to 32 bytes".to_owned(),
+                ));
+            }
+        }
         match (
             &self.auth.jwt_private_key_path,
             &self.auth.jwt_public_key_path,
@@ -297,6 +344,21 @@ impl AppConfig {
         if let Some(val) = non_empty_env("RASKOL_JWT_PUBLIC_KEY_PATH") {
             self.auth.jwt_public_key_path = Some(PathBuf::from(val));
         }
+        if let Some(val) = non_empty_env("RASKOL_MFA_ENCRYPTION_KEY") {
+            self.mfa.encryption_key = Some(val);
+        }
+        if let Some(val) = non_empty_env("RASKOL_MFA_KEY_ID") {
+            self.mfa.key_id = val;
+        }
+        if let Some(val) = parse_env_u64("RASKOL_MFA_CHALLENGE_TTL_SECS")? {
+            self.mfa.challenge_ttl_secs = val;
+        }
+        if let Some(val) = parse_env_u32("RASKOL_MFA_MAX_ATTEMPTS")? {
+            self.mfa.max_attempts = val;
+        }
+        if let Some(val) = non_empty_env("RASKOL_MFA_ISSUER") {
+            self.mfa.issuer = val;
+        }
         if let Some(val) = non_empty_env("RUST_LOG") {
             self.observability.log_level = val;
         }
@@ -317,6 +379,15 @@ fn parse_env_u64(key: &str) -> Result<Option<u64>, ConfigError> {
         return Ok(None);
     };
     raw.parse::<u64>().map(Some).map_err(|_| {
+        ConfigError::Validation(format!("{key} must be a non-negative integer, got '{raw}'"))
+    })
+}
+
+fn parse_env_u32(key: &str) -> Result<Option<u32>, ConfigError> {
+    let Some(raw) = non_empty_env(key) else {
+        return Ok(None);
+    };
+    raw.parse::<u32>().map(Some).map_err(|_| {
         ConfigError::Validation(format!("{key} must be a non-negative integer, got '{raw}'"))
     })
 }

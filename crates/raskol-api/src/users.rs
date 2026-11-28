@@ -57,12 +57,12 @@ pub async fn patch_me(
         .auth
         .as_ref()
         .ok_or_else(|| ApiError::service_unavailable("auth is not configured", &trace))?;
-    let (user, verified) = auth
+    let (user, verified, mfa_enabled) = auth
         .self_user(claims.sub)
         .await
         .map_err(|err| map_auth(err, &trace))?;
 
-    Ok(Json(to_self_user(&user, verified)))
+    Ok(Json(to_self_user(&user, verified, mfa_enabled)))
 }
 
 /// Returns the public profile of another user.
