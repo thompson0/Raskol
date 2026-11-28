@@ -274,6 +274,21 @@ de memória. A gravação por sala da 012 (M9) não é afetada por esta ADR.
 
 ---
 
+## ADR-039 — S3 de anexos em us-east-2
+
+**Status:** aceita · **Contexto:** a ADR-033 fixa a mídia em `sa-east-1`, mas o S3 da 001/008
+(avatar, banner, anexo) não é mídia em tempo real. A organização AWS aplica um SCP
+(`p-evemx0po`) que nega `s3:CreateBucket` fora das regiões permitidas; a criação em
+`sa-east-1` foi negada.
+**Decisão:** o bucket de anexos (`raskol-attachments-426714791200`) fica em **us-east-2**,
+mesma região da EC2. A credencial vem da role `raskol-server-s3` no instance profile, sem
+chave estática, com permissão restrita a esse bucket.
+**Consequência:** a AWS passa a ser a fonte da verdade para a região do S3. O servidor só
+assina URLs; quem transfere o binário é o cliente, então a latência relevante é cliente ↔ S3.
+A região da mídia em tempo real não é decidida por esta ADR.
+
+---
+
 ## Pendentes
 
 | ADR | Depende de |

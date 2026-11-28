@@ -78,9 +78,18 @@ credencial de produção.
 `docker-compose.yml` sobe SeaweedFS + `seaweedfs-init` (bucket `attachments`)
 com credenciais de desenvolvimento em `docker/seaweedfs/s3.json`.
 
-- **dev**: `S3_ENDPOINT=http://127.0.0.1:8333` (ou pelo nome do serviço na rede do compose).
-- **prod**: AWS S3 — `S3_ENDPOINT=https://s3.sa-east-1.amazonaws.com` e credenciais
-  via IAM (role da instância ou usuário dedicado). Nada de SeaweedFS em produção.
+- **dev**: `S3_ENDPOINT=http://127.0.0.1:8333`, região de assinatura `us-east-2`
+  (igual à de produção, para o código de assinatura não mudar entre ambientes).
+- **prod**: AWS S3 em `us-east-2` (ADR-039), bucket
+  `raskol-attachments-426714791200`, acesso público bloqueado. **Sem chave estática**:
+  a credencial vem da role `raskol-server-s3` no instance profile, com
+  `Get/Put/Delete/ListBucket` restrito a esse bucket.
+
+A organização AWS aplica um SCP que nega `s3:CreateBucket` fora das regiões
+permitidas — por isso o bucket não pode ficar em `sa-east-1`. O upload é por URL
+pré-assinada: a API assina e o cliente fala direto com o S3, então a latência
+relevante é cliente ↔ S3.
+
 
 ## Primeira configuração de produção
 
