@@ -36,6 +36,7 @@ async fn server_smoke_health_ready_metrics_version_and_openapi() {
         db: None,
         auth: None,
         cache: None,
+        gateway: raskol_gateway::GatewayHub::default(),
         metrics,
     };
 

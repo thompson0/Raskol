@@ -41,6 +41,20 @@ pub struct PresenceSetData {
     pub activity: Option<String>,
 }
 
+/// Visible guilds and conversations the client wants presence for.
+///
+/// Guild and conversation scopes activate with `007-community` and `008-messaging`; until then the
+/// server limits presence to the user and their friends.
+#[derive(
+    Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, ToSchema, JsonSchema, TS,
+)]
+pub struct SubscribeData {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub guild_ids: Vec<Uuid>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub conversation_ids: Vec<Uuid>,
+}
+
 /// Initial gateway snapshot sent immediately after authenticated connection.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema, JsonSchema, TS)]
 pub struct SessionReadyData {
@@ -77,6 +91,8 @@ pub enum GatewayClientMessage {
     ChatSend(ChatSendData),
     #[serde(rename = "presence.set")]
     PresenceSet(PresenceSetData),
+    #[serde(rename = "subscribe")]
+    Subscribe(SubscribeData),
     #[serde(rename = "ping")]
     Ping(EmptyData),
 }

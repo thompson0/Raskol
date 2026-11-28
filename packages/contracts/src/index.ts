@@ -35,6 +35,7 @@ export * from "./SelfUser";
 export * from "./SessionReadyData";
 export * from "./SignalingClientMessage";
 export * from "./SignalingServerMessage";
+export * from "./SubscribeData";
 export * from "./TokenPair";
 export * from "./UpdateProfileRequest";
 export * from "./UserProfile";

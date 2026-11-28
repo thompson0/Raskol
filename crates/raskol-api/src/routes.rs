@@ -132,6 +132,7 @@ mod tests {
             db: None,
             auth: None,
             cache: None,
+            gateway: raskol_gateway::GatewayHub::default(),
             metrics,
         }
     }

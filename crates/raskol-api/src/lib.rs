@@ -2,6 +2,7 @@
 
 pub mod auth;
 pub mod error;
+pub mod gateway;
 pub mod openapi;
 pub mod relationships;
 pub mod routes;
@@ -30,6 +31,7 @@ pub struct AppState {
     pub db: Option<DatabaseConnection>,
     pub auth: Option<Arc<AuthService>>,
     pub cache: Option<CacheClient>,
+    pub gateway: raskol_gateway::GatewayHub,
     pub metrics: PrometheusHandle,
 }
 
@@ -82,6 +84,7 @@ pub fn build_router(state: AppState) -> Router {
         .route("/v1/auth/logout", post(auth::logout))
         .route("/v1/users/@me", get(auth::me).patch(users::patch_me))
         .route("/v1/users/{id}", get(users::get_user))
+        .route("/v1/gateway", get(gateway::gateway))
         .route("/v1/relationships", get(relationships::list))
         .route(
             "/v1/relationships/{user_id}",

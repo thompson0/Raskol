@@ -41,6 +41,7 @@ raskol-config = { path = "crates/raskol-config", version = "0.1.0" }
 raskol-store = { path = "crates/raskol-store", version = "0.1.0" }
 raskol-cache = { path = "crates/raskol-cache", version = "0.1.0" }
 raskol-auth = { path = "crates/raskol-auth", version = "0.1.0" }
+raskol-gateway = { path = "crates/raskol-gateway", version = "0.1.0" }
 raskol-obs = { path = "crates/raskol-obs", version = "0.1.0" }
 raskol-rtc = { path = "crates/raskol-rtc", version = "0.1.0" }
 raskol-api = { path = "crates/raskol-api", version = "0.1.0" }
