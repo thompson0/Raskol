@@ -262,6 +262,18 @@ desenvolvimento. ADR-035 fica substituída.
 
 ---
 
+## ADR-038 — Sem clipes de transmissão
+
+**Status:** aceita · **Contexto:** a 006 previa clipes de 15–120 s como “V1 do diferencial” do game
+streaming. Isso exige buffer circular de encode, armazenamento por usuário, retenção e moderação de
+conteúdo derivado — custo que não se paga antes do marco de escala.
+**Decisão:** a plataforma **não** oferece clipes nem gravação da transmissão de jogo. O S3 guarda
+apenas avatar, banner, imagens e vídeos enviados pelo usuário como anexo de mensagem.
+**Consequência:** `POST /v1/attachments` de clipes sai do contrato da 006, junto do buffer e do RNF
+de memória. A gravação por sala da 012 (M9) não é afetada por esta ADR.
+
+---
+
 ## Pendentes
 
 | ADR | Depende de |

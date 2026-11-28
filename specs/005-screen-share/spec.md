@@ -18,7 +18,7 @@ espectadores e parada que libera a captura imediatamente.
 1440p60), exclusão do próprio Raskol, indicador, pausa/retomada, contagem de espectadores, assistir
 várias transmissões, escolha de qualidade.
 
-**Fora:** captura nativa com encoder próprio (006), clipes (006), PiP (V1), HDR.
+**Fora:** captura nativa com encoder próprio (006), PiP (V1), HDR.
 
 ## Requisitos
 

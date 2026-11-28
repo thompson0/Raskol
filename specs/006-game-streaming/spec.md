@@ -16,9 +16,10 @@ jogo, queda de FPS ≤ 5% e CPU do Raskol ≤ 5%. Ao fechar o jogo, a transmiss�
 
 **Dentro:** motor nativo (`str0m` cliente + GStreamer + captura por SO), detecção de jogos por
 catálogo de processos, atividade “jogando X”, áudio por processo (excluindo o Raskol), modo jogo,
-presets, 1440p60 (Q2), clipes de 15–120 s (V1 do diferencial).
+presets, 1440p60 (Q2).
 
-**Fora:** overlay in-game, injeção/hook, transmissão do celular, HDR/VRR, LFG/agenda.
+**Fora:** overlay in-game, injeção/hook, transmissão do celular, HDR/VRR, LFG/agenda, clipes e
+gravação da transmissão (ADR-038).
 
 ## Requisitos
 
@@ -29,11 +30,9 @@ presets, 1440p60 (Q2), clipes de 15–120 s (V1 do diferencial).
 | RF-03 | Áudio só do jogo | sem voz da call e sem outros apps |
 | RF-04 | Modo jogo automático | sem animações; notificações silenciosas |
 | RF-05 | Atividade na presença | “jogando X há N min” |
-| RF-06 | Clipes (V1) | últimos 15–120 s, sem recodificar |
 | RNF-01 | Queda de FPS no jogo | ≤ 5% |
 | RNF-02 | CPU do Raskol transmitindo | ≤ 5% (6 núcleos) |
 | RNF-03 | Latência | ≤ 200 ms mesma região |
-| RNF-04 | Memória do buffer de clipe | ~45 MB / 30 s a 1080p60 |
 
 ## Critérios de aceite
 
@@ -44,12 +43,11 @@ presets, 1440p60 (Q2), clipes de 15–120 s (V1 do diferencial).
 - [ ] Com música em outro app, o espectador ouve só o jogo.
 - [ ] Sem GPU compatível: 720p30 software com aviso.
 - [ ] Nenhuma leitura de memória, injeção ou hook em processo de jogo.
-- [ ] Buffer de clipe não cresce sem limite e mostra o uso estimado.
 - [ ] 1440p60 funciona com encoder de hardware (Q2).
 
 ## Contrato (resumo)
 
-- REST: `GET /v1/games/catalog` (versionado, `ETag`), `POST /v1/attachments` (clipes).
+- REST: `GET /v1/games/catalog` (versionado, `ETag`).
 - Presença: campo `activity` (`game_id`, `since`).
 - Sala: **várias sessões de mídia por usuário** (ADR-007) — voz na WebView, jogo no processo nativo.
 - Track: `source=screen` + `source=screen_audio`; simulcast `h/m/l`.
@@ -61,12 +59,10 @@ presets, 1440p60 (Q2), clipes de 15–120 s (V1 do diferencial).
 | Anti-cheat | só APIs oficiais; nunca hook/injeção |
 | Loopback capturar a própria call | loopback por processo com exclusão do Raskol |
 | Fullscreen exclusivo antigo | fallback para monitor, com aviso |
-| Limite de sessões de encoder da GPU | reaproveitar captura/encode entre transmitir e gravar |
+| Limite de sessões de encoder da GPU | reaproveitar captura/encode entre presets |
 | Catálogo desatualizado | versão + `ETag` + atualização incremental |
 
 ## Aberto
 
-1. Clipes entram no M5 ou logo depois?
-2. 1440p60 no M5 ou só quando AV1 for viável?
-3. Catálogo de jogos: curadoria manual ou fonte externa?
-4. Limite de tamanho/armazenamento de clipe por usuário.
+1. 1440p60 no M5 ou só quando AV1 for viável?
+2. Catálogo de jogos: curadoria manual ou fonte externa?
