@@ -32,7 +32,7 @@
 
 ## SFU
 
-- [ ] `Room`: participantes, publicadores, assinaturas e presença em memória (Redis só para `presence:{room}*`)
+- [~] `Room`: participantes e publicadores (máquina de estados pronta); assinaturas e presença no Redis pendentes
 - [ ] Encaminhamento RTP sem cópia por assinante (payload compartilhado)
 - [ ] **Nunca envia delta antes do keyframe**: buffer de GOP curto por `(track, rid)`
 - [ ] `track.layer`: troca de camada + PLI da camada nova
