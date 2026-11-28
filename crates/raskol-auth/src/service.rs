@@ -4,6 +4,7 @@
 //! protocol DTOs stays in the API layer.
 
 use chrono::{Duration, Utc};
+use raskol_cache::CacheClient;
 use raskol_store::StoreError;
 use raskol_store::entities::users;
 use raskol_store::repositories::{
@@ -79,6 +80,7 @@ pub struct AuthService {
     issuer: AccessTokenIssuer,
     refresh_ttl_secs: u64,
     mfa: Option<MfaRuntime>,
+    cache: Option<CacheClient>,
 }
 
 impl AuthService {
@@ -101,12 +103,22 @@ impl AuthService {
             issuer,
             refresh_ttl_secs,
             mfa: None,
+            cache: None,
         })
     }
 
     /// Attaches TOTP MFA support.
     pub fn with_mfa(mut self, mfa: MfaRuntime) -> Self {
         self.mfa = Some(mfa);
+        self
+    }
+
+    /// Attaches the cache used for the access-token denylist.
+    ///
+    /// Without it tokens cannot be revoked before they expire; the server always
+    /// passes one when Redis is configured.
+    pub fn with_cache(mut self, cache: CacheClient) -> Self {
+        self.cache = Some(cache);
         self
     }
 
@@ -271,7 +283,19 @@ impl AuthService {
     }
 
     /// Revokes the refresh family. Always succeeds to avoid token enumeration.
-    pub async fn logout(&self, raw_token: &str) -> Result<(), AuthError> {
+    /// Revokes a refresh-token family and, when given, the current access token.
+    ///
+    /// The access token lives only in the client, so logging out can revoke it
+    /// just for the caller's own jti — other devices keep their tokens.
+    pub async fn logout(
+        &self,
+        access_token: Option<&str>,
+        raw_token: &str,
+    ) -> Result<(), AuthError> {
+        if let Some(access) = access_token {
+            self.revoke_access(access).await?;
+        }
+
         let digest = digest_opaque_token(raw_token);
         let tx = self.auth_db.begin().await?;
 
@@ -284,8 +308,45 @@ impl AuthService {
     }
 
     /// Validates an access token and returns its claims.
-    pub fn verify_access(&self, token: &str) -> Result<AccessClaims, AuthError> {
-        self.issuer.verify(token)
+    ///
+    /// A token whose `jti` is in the denylist is rejected even before it expires.
+    pub async fn verify_access(&self, token: &str) -> Result<AccessClaims, AuthError> {
+        let claims = self.issuer.verify(token)?;
+        if self.is_revoked(claims.jti).await {
+            return Err(AuthError::InvalidToken);
+        }
+        Ok(claims)
+    }
+
+    /// Adds the access token's `jti` to the denylist until it would expire anyway.
+    pub async fn revoke_access(&self, token: &str) -> Result<(), AuthError> {
+        let claims = self.issuer.verify(token)?;
+        let now = Utc::now().timestamp().max(0) as u64;
+        let ttl = claims.exp.saturating_sub(now);
+        if ttl == 0 {
+            return Ok(());
+        }
+
+        if let Some(cache) = &self.cache {
+            cache.set_ex(&revoked_key(claims.jti), "1", ttl).await?;
+        }
+        Ok(())
+    }
+
+    async fn is_revoked(&self, jti: Uuid) -> bool {
+        let Some(cache) = &self.cache else {
+            return false;
+        };
+
+        match cache.get(&revoked_key(jti)).await {
+            Ok(entry) => entry.is_some(),
+            Err(_) => {
+                // A cache outage must not lock every user out; the token still
+                // expires on its own.
+                tracing::warn!(%jti, "revocation check failed; treating token as valid");
+                false
+            }
+        }
     }
 
     /// Loads the private account view for `GET /v1/users/@me`.
@@ -569,6 +630,11 @@ impl AuthService {
             .map_err(|_| AuthError::InvalidKey("refresh ttl overflow".to_owned()))?;
         Ok((Utc::now() + Duration::seconds(ttl)).fixed_offset())
     }
+}
+
+/// Redis key holding a revoked access-token id; the TTL mirrors the token expiry.
+fn revoked_key(jti: Uuid) -> String {
+    format!("revoked:{jti}")
 }
 
 fn normalize_email(raw: &str) -> Result<String, AuthError> {

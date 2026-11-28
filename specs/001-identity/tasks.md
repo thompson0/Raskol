@@ -18,7 +18,7 @@
 - [x] Guest (`device_id`) com escopo de sala
 - [x] Access JWT Ed25519 (10 min) + `kid`
 - [x] Refresh opaco rotativo + família + revogação
-- [~] Logout e denylist `revoked:{jti}` (logout/revogação de família prontos; denylist no Redis pendente)
+- [x] Logout e denylist `revoked:{jti}` (família de refresh + access token no Redis)
 - [ ] Verificação de e-mail (token 24 h, uso único)
 - [ ] Reset de senha (token 1 h, uso único)
 - [~] Rate limit: login e registro (reset e reenvio entram com os endpoints de e-mail)

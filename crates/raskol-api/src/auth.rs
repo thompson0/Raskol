@@ -204,7 +204,7 @@ pub async fn logout(
     let trace = trace_id(&headers);
     let auth = auth_service(&state, &trace)?;
 
-    auth.logout(&request.refresh_token)
+    auth.logout(bearer_token(&headers), &request.refresh_token)
         .await
         .map_err(|err| map_auth_error(err, &trace))?;
 
@@ -226,13 +226,8 @@ pub async fn me(
     State(state): State<AppState>,
     headers: HeaderMap,
 ) -> Result<Json<SelfUser>, ApiError> {
-    let trace = trace_id(&headers);
+    let (claims, trace) = authenticated(&state, &headers).await?;
     let auth = auth_service(&state, &trace)?;
-    let token = bearer_token(&headers)
-        .ok_or_else(|| ApiError::unauthorized("missing bearer token", &trace))?;
-    let claims = auth
-        .verify_access(token)
-        .map_err(|err| map_auth_error(err, &trace))?;
     let (user, email_verified, mfa_enabled) = auth
         .self_user(claims.sub)
         .await
@@ -252,7 +247,7 @@ pub(crate) fn auth_service<'a>(
 }
 
 /// Extracts and verifies the bearer token, returning claims and the trace id.
-pub(crate) fn authenticated(
+pub(crate) async fn authenticated(
     state: &AppState,
     headers: &HeaderMap,
 ) -> Result<(AccessClaims, String), ApiError> {
@@ -262,6 +257,7 @@ pub(crate) fn authenticated(
         .ok_or_else(|| ApiError::unauthorized("missing bearer token", &trace))?;
     let claims = auth
         .verify_access(token)
+        .await
         .map_err(|err| map_auth_error(err, &trace))?;
     Ok((claims, trace))
 }

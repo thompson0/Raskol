@@ -54,7 +54,7 @@ pub async fn gateway(
     headers: HeaderMap,
     ws: WebSocketUpgrade,
 ) -> Result<impl IntoResponse, ApiError> {
-    let (claims, trace) = authenticated(&state, &headers)?;
+    let (claims, trace) = authenticated(&state, &headers).await?;
     let auth = state
         .auth
         .as_ref()
