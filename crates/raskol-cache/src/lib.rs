@@ -50,4 +50,22 @@ impl CacheClient {
         let _: i64 = conn.del(key).await?;
         Ok(())
     }
+
+    /// Increments a counter, setting its TTL on the first hit of the window.
+    ///
+    /// `INCR` and `EXPIRE` run in one Lua script so a key can never be left
+    /// behind without a TTL, which would make a rate-limit window permanent.
+    pub async fn incr_with_ttl(&self, key: &str, ttl_secs: u64) -> Result<u64, CacheError> {
+        let mut conn = self.manager.clone();
+        let script = redis::Script::new(
+            "local n = redis.call('INCR', KEYS[1])
+             if n == 1 then redis.call('EXPIRE', KEYS[1], ARGV[1]) end
+             return n",
+        );
+        Ok(script
+            .key(key)
+            .arg(ttl_secs)
+            .invoke_async(&mut conn)
+            .await?)
+    }
 }

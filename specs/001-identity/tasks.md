@@ -21,7 +21,7 @@
 - [~] Logout e denylist `revoked:{jti}` (logout/revogação de família prontos; denylist no Redis pendente)
 - [ ] Verificação de e-mail (token 24 h, uso único)
 - [ ] Reset de senha (token 1 h, uso único)
-- [ ] Rate limit: login, registro, reset, reenvio
+- [~] Rate limit: login e registro (reset e reenvio entram com os endpoints de e-mail)
 
 ## Perfil e social
 
