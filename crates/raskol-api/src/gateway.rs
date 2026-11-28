@@ -8,10 +8,10 @@ use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
 use axum::http::HeaderMap;
 use axum::response::IntoResponse;
 use raskol_cache::CacheClient;
-use raskol_gateway::{GatewayHub, PRESENCE_TTL_SECS, presence_key};
+use raskol_gateway::{GatewayEvent, GatewayHub, PRESENCE_TTL_SECS, presence_key};
 use raskol_protocol::{
-    EmptyData, ErrorCode, PresenceSetData, PresenceStatus, PresenceUpdatedData, SessionReadyData,
-    SubscribeData, UserSummary, WsEnvelope, WsErrorData,
+    EmptyData, ErrorCode, PresenceSetData, PresenceStatus, PresenceUpdatedData, RelationshipKind,
+    SessionReadyData, SubscribeData, UserSummary, WsEnvelope, WsErrorData,
 };
 use raskol_store::repositories::relationships as relationship_repo;
 use serde::Serialize;
@@ -113,7 +113,7 @@ async fn handle_socket(
     user: UserSummary,
     cache: CacheClient,
     hub: GatewayHub,
-    friends: HashSet<Uuid>,
+    mut friends: HashSet<Uuid>,
 ) {
     let mut receiver = hub.subscribe();
     let mut session = GatewaySession::default();
@@ -136,11 +136,11 @@ async fn handle_socket(
     {
         tracing::warn!(%error, "failed to persist initial presence");
     }
-    hub.publish(PresenceUpdatedData {
+    hub.publish(GatewayEvent::Presence(PresenceUpdatedData {
         user_id: user.id,
         status: session.status,
         activity: session.activity.clone(),
-    });
+    }));
 
     loop {
         tokio::select! {
@@ -172,7 +172,7 @@ async fn handle_socket(
             }
             event = receiver.recv() => {
                 match event {
-                    Ok(event) => {
+                    Ok(GatewayEvent::Presence(event)) => {
                         if !friends.contains(&event.user_id) {
                             continue;
                         }
@@ -181,6 +181,40 @@ async fn handle_socket(
                             "presence.updated",
                             now_ms(),
                             event,
+                        );
+                        if send_json(&mut socket, &envelope).await.is_err() {
+                            break;
+                        }
+                    }
+                    Ok(GatewayEvent::RelationshipUpdated { recipient, data }) => {
+                        if recipient != user.id {
+                            continue;
+                        }
+                        if data.kind == RelationshipKind::Friend {
+                            friends.insert(data.user.id);
+                        } else {
+                            friends.remove(&data.user.id);
+                        }
+                        let envelope = WsEnvelope::new(
+                            Uuid::now_v7(),
+                            "relationship.updated",
+                            now_ms(),
+                            data,
+                        );
+                        if send_json(&mut socket, &envelope).await.is_err() {
+                            break;
+                        }
+                    }
+                    Ok(GatewayEvent::RelationshipRemoved { recipient, data }) => {
+                        if recipient != user.id {
+                            continue;
+                        }
+                        friends.remove(&data.user_id);
+                        let envelope = WsEnvelope::new(
+                            Uuid::now_v7(),
+                            "relationship.removed",
+                            now_ms(),
+                            data,
                         );
                         if send_json(&mut socket, &envelope).await.is_err() {
                             break;
@@ -273,11 +307,11 @@ async fn handle_text(
             }
 
             if set.status != PresenceStatus::Invisible {
-                hub.publish(PresenceUpdatedData {
+                hub.publish(GatewayEvent::Presence(PresenceUpdatedData {
                     user_id,
                     status: set.status,
                     activity: set.activity,
-                });
+                }));
             }
             true
         }

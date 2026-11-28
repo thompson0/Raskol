@@ -6,7 +6,8 @@ use anyhow::{Context, bail};
 use raskol_api::ApiDoc;
 use raskol_protocol::{
     ChatSendData, ErrorCode, GatewayWsSchema, PresenceSetData, PresenceStatus, PresenceUpdatedData,
-    SessionReadyData, SignalingWsSchema, SubscribeData, UserSummary, WsEnvelope, WsErrorData,
+    RelationshipKind, RelationshipRemovedData, RelationshipUpdatedData, SessionReadyData,
+    SignalingWsSchema, SubscribeData, UserSummary, WsEnvelope, WsErrorData,
 };
 use schemars::schema_for;
 use ts_rs::TS;
@@ -182,6 +183,37 @@ fn render_contract_files() -> anyhow::Result<BTreeMap<PathBuf, String>> {
         serde_json::to_string_pretty(&subscribe_fixture)? + "\n",
     );
 
+    let relationship_updated_fixture = WsEnvelope::new(
+        Uuid::parse_str("01933f00-0000-7000-8000-000000000006")?,
+        "relationship.updated",
+        sample_ts,
+        RelationshipUpdatedData {
+            user: UserSummary {
+                id: user_id,
+                handle: "alice".to_owned(),
+                display_name: "Alice".to_owned(),
+                avatar_url: None,
+                is_guest: false,
+            },
+            kind: RelationshipKind::Friend,
+        },
+    );
+    files.insert(
+        PathBuf::from("fixtures/relationship.updated.json"),
+        serde_json::to_string_pretty(&relationship_updated_fixture)? + "\n",
+    );
+
+    let relationship_removed_fixture = WsEnvelope::new(
+        Uuid::parse_str("01933f00-0000-7000-8000-000000000007")?,
+        "relationship.removed",
+        sample_ts,
+        RelationshipRemovedData { user_id },
+    );
+    files.insert(
+        PathBuf::from("fixtures/relationship.removed.json"),
+        serde_json::to_string_pretty(&relationship_removed_fixture)? + "\n",
+    );
+
     Ok(files)
 }
 
@@ -225,6 +257,8 @@ fn export_ts_bindings(ts_dir: &Path) -> anyhow::Result<()> {
     raskol_protocol::RelationshipUpdateRequest::export_all(&cfg)?;
     raskol_protocol::Relationship::export_all(&cfg)?;
     raskol_protocol::RelationshipList::export_all(&cfg)?;
+    raskol_protocol::RelationshipUpdatedData::export_all(&cfg)?;
+    raskol_protocol::RelationshipRemovedData::export_all(&cfg)?;
     raskol_protocol::MediaKind::export_all(&cfg)?;
     raskol_protocol::MediaSource::export_all(&cfg)?;
     raskol_protocol::IcePeerConnection::export_all(&cfg)?;

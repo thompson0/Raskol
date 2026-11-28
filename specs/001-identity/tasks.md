@@ -7,7 +7,7 @@
 
 - [x] DTOs de auth, perfil e relações em `raskol-protocol`
 - [x] OpenAPI + schemas WS + tipos TS gerados
-- [~] Fixtures: `session.ready`, `presence.updated`, `relationship.*` (falta `relationship.*`)
+- [x] Fixtures: `session.ready`, `presence.updated`, `relationship.*`
 - [x] Códigos de erro: `invalid_credentials`, `email_not_verified`, `rate_limited`
 
 ## Auth
@@ -29,7 +29,7 @@
 - [x] Avatar/banner por URL pré-assinada
 - [x] Pedido de amizade, aceite, remoção
 - [~] Bloqueio assimétrico com efeito em DM/pedido (pedido e bloqueio cobertos; DM entra na 008)
-- [ ] `relationship.*` no gateway
+- [x] `relationship.*` no gateway (`relationship.updated`/`relationship.removed`)
 
 ## Presença
 
@@ -39,6 +39,7 @@
 - [ ] Inatividade pelo SO
 - [x] `invisible` / `dnd` / `idle`
 - [x] `subscribe` (guild/conversa) + filtro de presença por amizade/self
+- [x] Friend set atualiza em tempo real via `relationship.*`
 - [~] Escopos de guild/conversa no filtro (dependem de 007/008)
 
 ## Store
