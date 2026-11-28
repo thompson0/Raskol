@@ -3325,6 +3325,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "raskol-spike-media"
+version = "0.1.0"
+
+[[package]]
 name = "raskol-store"
 version = "0.1.0"
 dependencies = [

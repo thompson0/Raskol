@@ -76,7 +76,7 @@ Status: `backlog` → `draft` → `approved` → `in-progress` → `done`.
 | ADR-040 | Região única us-east-2 (SCP bloqueia sa-east-1) |
 | ADR-041 | E-mail transacional por SMTP (Mailpit dev, SES prod) |
 
-Pendentes: **ADR-010** (frame vs RTP), **ADR-011** (dois PCs), **ADR-012** (simulcast),
+Pendentes: **ADR-011** (dois PCs), **ADR-012** (simulcast),
 **ADR-013** (codecs). Detalhe em `docs/decisions.md`.
 
 ---
