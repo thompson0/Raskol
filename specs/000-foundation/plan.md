@@ -13,21 +13,21 @@ Criar o workspace na ordem de dependência, com o contrato nascendo antes das fe
 Cargo.toml
 rust-toolchain.toml
 crates/
-  drocsid-protocol/   # DTOs REST + WS; sem I/O
-  drocsid-domain/     # IDs, erros, entidades, traits
-  drocsid-config/     # figment + validação
-  drocsid-store/      # SeaORM + entidades
-  drocsid-cache/      # redis
-  drocsid-auth/       # Ed25519, tokens, Argon2id
-  drocsid-obs/        # tracing, métricas, QoE
-  drocsid-rtc/        # adaptador str0m (stub no M0)
-  drocsid-sfu/        # stub
-  drocsid-signaling/  # stub
-  drocsid-gateway/    # stub
-  drocsid-api/        # health, openapi
-  drocsid-testkit/    # fixtures, fakes
-apps/drocsid-server/  # main + composição
-migrations/        # crate drocsid-migration: schema em Rust + sql/ para RLS
+  raskol-protocol/   # DTOs REST + WS; sem I/O
+  raskol-domain/     # IDs, erros, entidades, traits
+  raskol-config/     # figment + validação
+  raskol-store/      # SeaORM + entidades
+  raskol-cache/      # redis
+  raskol-auth/       # Ed25519, tokens, Argon2id
+  raskol-obs/        # tracing, métricas, QoE
+  raskol-rtc/        # adaptador str0m (stub no M0)
+  raskol-sfu/        # stub
+  raskol-signaling/  # stub
+  raskol-gateway/    # stub
+  raskol-api/        # health, openapi
+  raskol-testkit/    # fixtures, fakes
+apps/raskol-server/  # main + composição
+migrations/        # crate raskol-migration: schema em Rust + sql/ para RLS
 contracts/
 client/               # workspace próprio (front)
 packages/             # TS (front)
@@ -39,7 +39,7 @@ Dependência: `protocol` → `domain` → (`store`, `cache`, `auth`, `obs`) → 
 
 ## 3. Contrato
 
-1. DTOs em `drocsid-protocol` com `serde` (`snake_case`), `utoipa::ToSchema`, `schemars::JsonSchema`
+1. DTOs em `raskol-protocol` com `serde` (`snake_case`), `utoipa::ToSchema`, `schemars::JsonSchema`
    e `ts_rs::TS`.
 2. Binário `xtask` (ou build script) gera:
    - `contracts/openapi.json` (utoipa);
@@ -82,8 +82,8 @@ services:
 ## 7. Sequência
 
 1. `rust-toolchain.toml` + workspace + lints.
-2. `drocsid-protocol` + envelope + xtask de geração + `contracts/`.
-3. `drocsid-config` + `drocsid-obs` + servidor com health.
+2. `raskol-protocol` + envelope + xtask de geração + `contracts/`.
+3. `raskol-config` + `raskol-obs` + servidor com health.
 4. `docker-compose` + migrações SeaORM (RLS no SQL embutido) + CI.
 5. `tools/dev-server` + fixtures + `web/harness` mínimo.
 

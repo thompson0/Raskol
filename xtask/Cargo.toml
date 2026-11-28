@@ -9,8 +9,8 @@ workspace = true
 
 [dependencies]
 anyhow.workspace = true
-drocsid-api.workspace = true
-drocsid-protocol.workspace = true
+raskol-api.workspace = true
+raskol-protocol.workspace = true
 schemars.workspace = true
 serde_json.workspace = true
 ts-rs.workspace = true

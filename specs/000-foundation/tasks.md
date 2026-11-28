@@ -12,7 +12,7 @@
 
 ## Contrato
 
-- [x] `drocsid-protocol`: envelope, `problem+json`, `session.ready`, `error`
+- [x] `raskol-protocol`: envelope, `problem+json`, `session.ready`, `error`
 - [x] Derivações `serde` + `utoipa` + `schemars` + `ts-rs`
 - [x] `xtask gen-contracts` gerando `contracts/`
 - [x] `packages/contracts` compilando (`npm run typecheck`)
@@ -22,9 +22,9 @@
 
 ## Servidor
 
-- [x] `drocsid-config` com validação no boot
-- [x] `drocsid-obs`: tracing JSON + métricas
-- [x] `apps/drocsid-server` com `/healthz`, `/readyz`, `/metrics`, `/version`
+- [x] `raskol-config` com validação no boot
+- [x] `raskol-obs`: tracing JSON + métricas
+- [x] `apps/raskol-server` com `/healthz`, `/readyz`, `/metrics`, `/version`
 - [x] `/openapi.json` servido
 - [x] SeaORM: `session::bind` (RLS) + helpers de teste
 - [x] Teste de fumaça do servidor

@@ -1,4 +1,4 @@
-//! SeaORM Migrator for Drocsid PostgreSQL schemas, tables, functions, and RLS policies.
+//! SeaORM Migrator for Raskol PostgreSQL schemas, tables, functions, and RLS policies.
 
 pub use sea_orm_migration::prelude::*;
 

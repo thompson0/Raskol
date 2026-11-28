@@ -3,8 +3,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, bail};
-use drocsid_api::ApiDoc;
-use drocsid_protocol::{
+use raskol_api::ApiDoc;
+use raskol_protocol::{
     ChatSendData, ErrorCode, GatewayWsSchema, PresenceSetData, PresenceStatus, PresenceUpdatedData,
     SessionReadyData, SignalingWsSchema, UserSummary, WsEnvelope, WsErrorData,
 };
@@ -46,7 +46,7 @@ fn generate_into(root: &Path) -> anyhow::Result<()> {
 }
 
 fn check_contracts(root: &Path) -> anyhow::Result<()> {
-    let tmp = std::env::temp_dir().join(format!("drocsid-contracts-check-{}", std::process::id()));
+    let tmp = std::env::temp_dir().join(format!("raskol-contracts-check-{}", std::process::id()));
     if tmp.exists() {
         fs::remove_dir_all(&tmp)?;
     }
@@ -174,50 +174,50 @@ fn render_contract_files() -> anyhow::Result<BTreeMap<PathBuf, String>> {
 fn export_ts_bindings(ts_dir: &Path) -> anyhow::Result<()> {
     let cfg = ts_rs::Config::new().with_out_dir(ts_dir);
 
-    drocsid_protocol::ErrorCode::export_all(&cfg)?;
-    drocsid_protocol::ProblemDetails::export_all(&cfg)?;
-    drocsid_protocol::WsErrorData::export_all(&cfg)?;
-    drocsid_protocol::HealthResponse::export_all(&cfg)?;
-    drocsid_protocol::DependencyCheckStatus::export_all(&cfg)?;
-    drocsid_protocol::ReadyChecks::export_all(&cfg)?;
-    drocsid_protocol::ReadyResponse::export_all(&cfg)?;
-    drocsid_protocol::VersionResponse::export_all(&cfg)?;
-    drocsid_protocol::EmptyData::export_all(&cfg)?;
-    drocsid_protocol::PresenceStatus::export_all(&cfg)?;
-    drocsid_protocol::UserSummary::export_all(&cfg)?;
-    drocsid_protocol::SessionReadyData::export_all(&cfg)?;
-    drocsid_protocol::ChatSendData::export_all(&cfg)?;
-    drocsid_protocol::PresenceUpdatedData::export_all(&cfg)?;
-    drocsid_protocol::GatewayClientMessage::export_all(&cfg)?;
-    drocsid_protocol::GatewayServerMessage::export_all(&cfg)?;
-    drocsid_protocol::PresenceSetData::export_all(&cfg)?;
-    drocsid_protocol::RegisterRequest::export_all(&cfg)?;
-    drocsid_protocol::RegisterResponse::export_all(&cfg)?;
-    drocsid_protocol::LoginRequest::export_all(&cfg)?;
-    drocsid_protocol::GuestRequest::export_all(&cfg)?;
-    drocsid_protocol::RefreshRequest::export_all(&cfg)?;
-    drocsid_protocol::LogoutRequest::export_all(&cfg)?;
-    drocsid_protocol::VerifyEmailRequest::export_all(&cfg)?;
-    drocsid_protocol::PasswordResetRequest::export_all(&cfg)?;
-    drocsid_protocol::PasswordResetConfirmRequest::export_all(&cfg)?;
-    drocsid_protocol::TokenPair::export_all(&cfg)?;
-    drocsid_protocol::AuthSession::export_all(&cfg)?;
-    drocsid_protocol::SelfUser::export_all(&cfg)?;
-    drocsid_protocol::UserProfile::export_all(&cfg)?;
-    drocsid_protocol::UpdateProfileRequest::export_all(&cfg)?;
-    drocsid_protocol::RelationshipKind::export_all(&cfg)?;
-    drocsid_protocol::RelationshipAction::export_all(&cfg)?;
-    drocsid_protocol::RelationshipUpdateRequest::export_all(&cfg)?;
-    drocsid_protocol::Relationship::export_all(&cfg)?;
-    drocsid_protocol::RelationshipList::export_all(&cfg)?;
-    drocsid_protocol::MediaKind::export_all(&cfg)?;
-    drocsid_protocol::MediaSource::export_all(&cfg)?;
-    drocsid_protocol::IcePeerConnection::export_all(&cfg)?;
-    drocsid_protocol::IceCandidateData::export_all(&cfg)?;
-    drocsid_protocol::RoomSessionReadyData::export_all(&cfg)?;
-    drocsid_protocol::SignalingClientMessage::export_all(&cfg)?;
-    drocsid_protocol::SignalingServerMessage::export_all(&cfg)?;
-    drocsid_protocol::WsEnvelope::<serde_json::Value>::export_all(&cfg)?;
+    raskol_protocol::ErrorCode::export_all(&cfg)?;
+    raskol_protocol::ProblemDetails::export_all(&cfg)?;
+    raskol_protocol::WsErrorData::export_all(&cfg)?;
+    raskol_protocol::HealthResponse::export_all(&cfg)?;
+    raskol_protocol::DependencyCheckStatus::export_all(&cfg)?;
+    raskol_protocol::ReadyChecks::export_all(&cfg)?;
+    raskol_protocol::ReadyResponse::export_all(&cfg)?;
+    raskol_protocol::VersionResponse::export_all(&cfg)?;
+    raskol_protocol::EmptyData::export_all(&cfg)?;
+    raskol_protocol::PresenceStatus::export_all(&cfg)?;
+    raskol_protocol::UserSummary::export_all(&cfg)?;
+    raskol_protocol::SessionReadyData::export_all(&cfg)?;
+    raskol_protocol::ChatSendData::export_all(&cfg)?;
+    raskol_protocol::PresenceUpdatedData::export_all(&cfg)?;
+    raskol_protocol::GatewayClientMessage::export_all(&cfg)?;
+    raskol_protocol::GatewayServerMessage::export_all(&cfg)?;
+    raskol_protocol::PresenceSetData::export_all(&cfg)?;
+    raskol_protocol::RegisterRequest::export_all(&cfg)?;
+    raskol_protocol::RegisterResponse::export_all(&cfg)?;
+    raskol_protocol::LoginRequest::export_all(&cfg)?;
+    raskol_protocol::GuestRequest::export_all(&cfg)?;
+    raskol_protocol::RefreshRequest::export_all(&cfg)?;
+    raskol_protocol::LogoutRequest::export_all(&cfg)?;
+    raskol_protocol::VerifyEmailRequest::export_all(&cfg)?;
+    raskol_protocol::PasswordResetRequest::export_all(&cfg)?;
+    raskol_protocol::PasswordResetConfirmRequest::export_all(&cfg)?;
+    raskol_protocol::TokenPair::export_all(&cfg)?;
+    raskol_protocol::AuthSession::export_all(&cfg)?;
+    raskol_protocol::SelfUser::export_all(&cfg)?;
+    raskol_protocol::UserProfile::export_all(&cfg)?;
+    raskol_protocol::UpdateProfileRequest::export_all(&cfg)?;
+    raskol_protocol::RelationshipKind::export_all(&cfg)?;
+    raskol_protocol::RelationshipAction::export_all(&cfg)?;
+    raskol_protocol::RelationshipUpdateRequest::export_all(&cfg)?;
+    raskol_protocol::Relationship::export_all(&cfg)?;
+    raskol_protocol::RelationshipList::export_all(&cfg)?;
+    raskol_protocol::MediaKind::export_all(&cfg)?;
+    raskol_protocol::MediaSource::export_all(&cfg)?;
+    raskol_protocol::IcePeerConnection::export_all(&cfg)?;
+    raskol_protocol::IceCandidateData::export_all(&cfg)?;
+    raskol_protocol::RoomSessionReadyData::export_all(&cfg)?;
+    raskol_protocol::SignalingClientMessage::export_all(&cfg)?;
+    raskol_protocol::SignalingServerMessage::export_all(&cfg)?;
+    raskol_protocol::WsEnvelope::<serde_json::Value>::export_all(&cfg)?;
 
     let mut exports = Vec::new();
     for entry in fs::read_dir(ts_dir)? {

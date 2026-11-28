@@ -7,8 +7,8 @@ target/
 node_modules/
 dist/
 .vite/
-apps/drocsid-client/src-tauri/gen/
-apps/drocsid-client/src-tauri/target/
+apps/raskol-client/src-tauri/gen/
+apps/raskol-client/src-tauri/target/
 
 # ---------- Segredos e config local ----------
 .env

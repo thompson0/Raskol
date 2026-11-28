@@ -1,4 +1,4 @@
-//! Drocsid contract mock: minimal REST endpoints plus the gateway WebSocket.
+//! Raskol contract mock: minimal REST endpoints plus the gateway WebSocket.
 //!
 //! This binary is a development tool. It never touches the database, holds no
 //! real credentials, and intentionally implements only the subset of the
@@ -14,13 +14,13 @@ use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
 use axum::response::IntoResponse;
 use axum::routing::get;
 use axum::{Router, serve};
-use drocsid_api::ApiDoc;
-use drocsid_obs::{TRACE_ID_HEADER, UuidV7MakeRequestId};
-use drocsid_protocol::{
+use metrics_exporter_prometheus::PrometheusHandle;
+use raskol_api::ApiDoc;
+use raskol_obs::{TRACE_ID_HEADER, UuidV7MakeRequestId};
+use raskol_protocol::{
     DependencyCheckStatus, EmptyData, ErrorCode, HealthResponse, PROTOCOL_VERSION, ReadyChecks,
     ReadyResponse, SessionReadyData, UserSummary, VersionResponse, WsEnvelope, WsErrorData,
 };
-use metrics_exporter_prometheus::PrometheusHandle;
 use serde_json::{Value, json};
 use tower_http::cors::CorsLayer;
 use tower_http::request_id::{PropagateRequestIdLayer, SetRequestIdLayer};
@@ -36,17 +36,17 @@ const DEFAULT_PORT: u16 = 8787;
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
     let _obs_guard =
-        drocsid_obs::init_tracing("drocsid-dev-server", "info,drocsid=debug", true, None)?;
-    let metrics = drocsid_obs::init_metrics()?;
+        raskol_obs::init_tracing("raskol-dev-server", "info,raskol=debug", true, None)?;
+    let metrics = raskol_obs::init_metrics()?;
 
-    let port = std::env::var("DROCSID_MOCK_PORT")
+    let port = std::env::var("RASKOL_MOCK_PORT")
         .ok()
         .and_then(|raw| raw.parse::<u16>().ok())
         .unwrap_or(DEFAULT_PORT);
     let addr = SocketAddr::from(([127, 0, 0, 1], port));
 
     let listener = tokio::net::TcpListener::bind(addr).await?;
-    tracing::info!(%addr, "drocsid contract mock listening");
+    tracing::info!(%addr, "raskol contract mock listening");
 
     serve(listener, build_router(metrics)).await?;
     Ok(())
@@ -77,7 +77,7 @@ fn build_router(metrics: PrometheusHandle) -> Router {
 }
 
 async fn healthz() -> Json<HealthResponse> {
-    metrics::counter!("drocsid_mock_http_healthz_total").increment(1);
+    metrics::counter!("raskol_mock_http_healthz_total").increment(1);
     Json(HealthResponse {
         status: "ok".to_owned(),
     })
@@ -95,7 +95,7 @@ async fn readyz() -> Json<ReadyResponse> {
 
 async fn version() -> Json<VersionResponse> {
     Json(VersionResponse {
-        name: "drocsid-dev-server".to_owned(),
+        name: "raskol-dev-server".to_owned(),
         version: env!("CARGO_PKG_VERSION").to_owned(),
         git_sha: "dev".to_owned(),
         protocol_version: PROTOCOL_VERSION,

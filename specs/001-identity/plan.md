@@ -8,19 +8,19 @@ Auth próprio no MVP: e-mail + senha com verificação, reset, guest e refresh r
 entrega presença e relações; a API entrega o resto. Nada de OAuth agora, mas o schema já aceita
 provedor externo.
 
-Tudo passa por RLS: `drocsid_app` para a API, `drocsid_auth` para credenciais. O `set_config`
-(`app.user_id`) é aplicado por transação em `drocsid-store::session`.
+Tudo passa por RLS: `raskol_app` para a API, `raskol_auth` para credenciais. O `set_config`
+(`app.user_id`) é aplicado por transação em `raskol-store::session`.
 
 ## 2. Fronteiras
 
 | Crate | Responsabilidade |
 |---|---|
-| `drocsid-auth` | Argon2id, JWT Ed25519, refresh opaco, tokens de e-mail, revogação |
-| `drocsid-api` | REST de auth, perfil e relações |
-| `drocsid-gateway` | presença, relações e `session.ready` |
-| `drocsid-store` | entidades SeaORM e repositórios |
-| `drocsid-cache` | presença, `revoked:{jti}`, rate limit |
-| `drocsid-protocol` | DTOs REST/WS |
+| `raskol-auth` | Argon2id, JWT Ed25519, refresh opaco, tokens de e-mail, revogação |
+| `raskol-api` | REST de auth, perfil e relações |
+| `raskol-gateway` | presença, relações e `session.ready` |
+| `raskol-store` | entidades SeaORM e repositórios |
+| `raskol-cache` | presença, `revoked:{jti}`, rate limit |
+| `raskol-protocol` | DTOs REST/WS |
 
 ## 3. Dados
 
@@ -101,8 +101,8 @@ bloqueio remove a linha do alvo e impede DM/pedido.
 Provedor: **SES** (já estamos na AWS) como padrão; Resend/Postmark como alternativa se a entrega
 atrasar. Templates em pt-BR no MVP; chaves de tradução para o futuro.
 
-- verificação: link `drocsid://verify-email?token=...` (desktop) e URL web de fallback;
-- reset: link `drocsid://reset-password?token=...`;
+- verificação: link `raskol://verify-email?token=...` (desktop) e URL web de fallback;
+- reset: link `raskol://reset-password?token=...`;
 - bounce/complaint: registrar e não reenviar para endereço inválido.
 
 ## 8. Testes

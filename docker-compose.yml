@@ -1,17 +1,19 @@
+name: raskol
+
 services:
   postgres:
     image: postgres:17-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-drocsid_migrator}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-drocsid_dev_password_change_me}
-      POSTGRES_DB: ${POSTGRES_DB:-drocsid}
+      POSTGRES_USER: ${POSTGRES_USER:-raskol_migrator}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-raskol_dev_password_change_me}
+      POSTGRES_DB: ${POSTGRES_DB:-raskol}
     ports:
       - "5432:5432"
     volumes:
       - pg_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-drocsid_migrator} -d ${POSTGRES_DB:-drocsid}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-raskol_migrator} -d ${POSTGRES_DB:-raskol}"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -82,8 +84,8 @@ services:
       - --max-port=49252
       - --use-auth-secret
       - --static-auth-secret=${TURN_SECRET:-turn_dev_secret_change_me}
-      - --realm=drocsid.local
-      - --external-ip=${DROCSID_PUBLIC_IP:-127.0.0.1}
+      - --realm=raskol.local
+      - --external-ip=${RASKOL_PUBLIC_IP:-127.0.0.1}
       - --no-tlsv1
       - --no-tlsv1_1
     healthcheck:

@@ -1,0 +1,29 @@
+[package]
+name = "raskol-api"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+axum.workspace = true
+raskol-auth.workspace = true
+raskol-cache.workspace = true
+raskol-config.workspace = true
+raskol-domain.workspace = true
+raskol-obs.workspace = true
+raskol-protocol.workspace = true
+raskol-store.workspace = true
+http.workspace = true
+metrics.workspace = true
+metrics-exporter-prometheus.workspace = true
+tower-http.workspace = true
+tracing.workspace = true
+utoipa.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+tokio.workspace = true
+tower.workspace = true

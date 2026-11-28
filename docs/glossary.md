@@ -21,7 +21,7 @@
 | **WHIP** | Protocolo de publicação WebRTC (OBS 30+) |
 | **FM1–FM4** | Fases do motor de mídia: WebView → nativo Windows → Linux → macOS |
 | **Plan spec** | `spec.md` (o quê/por quê) → `plan.md` (como) → `tasks.md` (execução) |
-| **Contrato** | Interface REST/WS entre cliente e backend, gerada de `drocsid-protocol` |
+| **Contrato** | Interface REST/WS entre cliente e backend, gerada de `raskol-protocol` |
 | **Access token** | JWT Ed25519 de 10 min usado em REST e no gateway |
 | **Room token** | JWT `aud=sfu` que autoriza o WS da sala e os grants de mídia |
 | **SeaORM** | ORM async em Rust usado para CRUD/relacionamentos |

@@ -17,7 +17,7 @@ v0 publicado. O frontend consegue trabalhar contra o mock sem esperar o backend.
 **Dentro**
 
 - Workspace Cargo do backend e workspace próprio do cliente.
-- Crate `drocsid-protocol` e geração de `contracts/` (OpenAPI + schemas WS + fixtures).
+- Crate `raskol-protocol` e geração de `contracts/` (OpenAPI + schemas WS + fixtures).
 - Migrações iniciais e `docker-compose` (Postgres, Redis, MinIO, coturn).
 - Config tipada, `/healthz`, `/readyz`, `/metrics`, `/version`.
 - Observabilidade base: logs JSON, traces OTLP, métricas Prometheus.
@@ -71,7 +71,7 @@ v0 publicado. O frontend consegue trabalhar contra o mock sem esperar o backend.
 | Risco | Mitigação |
 |---|---|
 | Toolchain divergir entre máquinas | `rust-toolchain.toml` + CI na mesma imagem |
-| `str0m` 0.x mudar | pin exato + `drocsid-rtc` desde o início |
+| `str0m` 0.x mudar | pin exato + `raskol-rtc` desde o início |
 | Geração de tipos virar fonte de divergência | contrato commitado + job de comparação |
 | Escopo de fundação crescer | nada de feature aqui; se precisar, nova spec |
 

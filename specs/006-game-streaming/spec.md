@@ -10,12 +10,12 @@ Isso exige captura e encode nativos, áudio **só do jogo** e detecção de proc
 ## Resultado esperado
 
 O painel mostra “Transmitir *Jogo*” quando o jogo abre. Um clique inicia em 1080p60 com áudio só do
-jogo, queda de FPS ≤ 5% e CPU do Drocsid ≤ 5%. Ao fechar o jogo, a transmissão termina sozinha.
+jogo, queda de FPS ≤ 5% e CPU do Raskol ≤ 5%. Ao fechar o jogo, a transmissão termina sozinha.
 
 ## Escopo
 
 **Dentro:** motor nativo (`str0m` cliente + GStreamer + captura por SO), detecção de jogos por
-catálogo de processos, atividade “jogando X”, áudio por processo (excluindo o Drocsid), modo jogo,
+catálogo de processos, atividade “jogando X”, áudio por processo (excluindo o Raskol), modo jogo,
 presets, 1440p60 (Q2), clipes de 15–120 s (V1 do diferencial).
 
 **Fora:** overlay in-game, injeção/hook, transmissão do celular, HDR/VRR, LFG/agenda.
@@ -31,7 +31,7 @@ presets, 1440p60 (Q2), clipes de 15–120 s (V1 do diferencial).
 | RF-05 | Atividade na presença | “jogando X há N min” |
 | RF-06 | Clipes (V1) | últimos 15–120 s, sem recodificar |
 | RNF-01 | Queda de FPS no jogo | ≤ 5% |
-| RNF-02 | CPU do Drocsid transmitindo | ≤ 5% (6 núcleos) |
+| RNF-02 | CPU do Raskol transmitindo | ≤ 5% (6 núcleos) |
 | RNF-03 | Latência | ≤ 200 ms mesma região |
 | RNF-04 | Memória do buffer de clipe | ~45 MB / 30 s a 1080p60 |
 
@@ -59,7 +59,7 @@ presets, 1440p60 (Q2), clipes de 15–120 s (V1 do diferencial).
 | Risco | Mitigação |
 |---|---|
 | Anti-cheat | só APIs oficiais; nunca hook/injeção |
-| Loopback capturar a própria call | loopback por processo com exclusão do Drocsid |
+| Loopback capturar a própria call | loopback por processo com exclusão do Raskol |
 | Fullscreen exclusivo antigo | fallback para monitor, com aviso |
 | Limite de sessões de encoder da GPU | reaproveitar captura/encode entre transmitir e gravar |
 | Catálogo desatualizado | versão + `ETag` + atualização incremental |

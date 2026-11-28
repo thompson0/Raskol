@@ -1,7 +1,7 @@
 # Contrato cliente ↔ backend — v1
 
 > **Status:** draft para revisão · **Última atualização:** 2026-11-19
-> **Fonte primária:** `crates/drocsid-protocol` (Rust) · **Artefatos:** `contracts/`
+> **Fonte primária:** `crates/raskol-protocol` (Rust) · **Artefatos:** `contracts/`
 > **Regra:** o desktop abre o WebSocket no **core Rust** com `Authorization`; **não existe ticket**.
 
 ---
@@ -9,7 +9,7 @@
 ## 1. Princípios
 
 1. **Code-first:** os tipos vivem em Rust; OpenAPI, JSON Schema e TS são gerados.
-2. **Fonte única:** nenhum lado define mensagem fora de `drocsid-protocol`/`contracts/`.
+2. **Fonte única:** nenhum lado define mensagem fora de `raskol-protocol`/`contracts/`.
 3. **Dono compartilhado:** PR que muda `contracts/` precisa da aprovação dos dois devs.
 4. **Aditivo por padrão:** campo novo é opcional; cliente ignora campo desconhecido.
 5. **`snake_case`** em todo o protocolo; IDs em UUIDv7.
@@ -47,14 +47,14 @@ Mobile (React Native) usa o WS nativo com header; o contrato é o mesmo.
 Claims do access:
 
 ```json
-{ "iss": "drocsid", "sub": "<user_id>", "aud": "api", "jti": "<uuid>",
+{ "iss": "raskol", "sub": "<user_id>", "aud": "api", "jti": "<uuid>",
   "iat": 1763500000, "exp": 1763500600 }
 ```
 
 Claims do room:
 
 ```json
-{ "iss": "drocsid", "sub": "<user_id>", "aud": "sfu", "room": "<room_id>",
+{ "iss": "raskol", "sub": "<user_id>", "aud": "sfu", "room": "<room_id>",
   "participant_id": "<uuid>", "role": "host|participant|viewer",
   "grants": ["publish_audio","publish_video","publish_screen","subscribe"],
   "jti": "<uuid>", "iat": 1763500000, "exp": 1763500600 }
@@ -282,7 +282,7 @@ por participante.
 
 ## 10. Geração e governança
 
-1. Tipos em `drocsid-protocol` (sem I/O).
+1. Tipos em `raskol-protocol` (sem I/O).
 2. `utoipa` → `contracts/openapi.json`; `schemars` → `contracts/ws-*.schema.json`;
    `ts-rs` → `packages/contracts/`.
 3. CI compara o gerado com o commitado; divergência quebra o build.

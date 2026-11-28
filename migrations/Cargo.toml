@@ -1,5 +1,5 @@
 [package]
-name = "drocsid-migration"
+name = "raskol-migration"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -8,11 +8,11 @@ license.workspace = true
 workspace = true
 
 [lib]
-name = "drocsid_migration"
+name = "raskol_migration"
 path = "src/lib.rs"
 
 [[bin]]
-name = "drocsid-migration"
+name = "raskol-migration"
 path = "src/main.rs"
 
 [dependencies]

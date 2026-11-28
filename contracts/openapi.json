@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "Drocsid API",
+    "title": "Raskol API",
     "description": "Real-time communication platform backend API (v1).",
     "license": {
       "name": "AGPL-3.0-or-later"

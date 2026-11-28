@@ -1,5 +1,5 @@
 [package]
-name = "drocsid-dev-server"
+name = "raskol-dev-server"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -10,9 +10,9 @@ workspace = true
 [dependencies]
 anyhow.workspace = true
 axum = { workspace = true, features = ["ws"] }
-drocsid-api.workspace = true
-drocsid-obs.workspace = true
-drocsid-protocol.workspace = true
+raskol-api.workspace = true
+raskol-obs.workspace = true
+raskol-protocol.workspace = true
 http.workspace = true
 metrics.workspace = true
 metrics-exporter-prometheus.workspace = true
