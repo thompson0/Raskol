@@ -6,6 +6,7 @@ use drocsid_protocol::{
     TokenPair, UpdateProfileRequest, UserProfile, VerifyEmailRequest, VersionResponse,
 };
 use utoipa::OpenApi;
+use utoipa::openapi::security::{HttpAuthScheme, HttpBuilder, SecurityScheme};
 
 use crate::routes;
 
@@ -22,6 +23,12 @@ use crate::routes;
         routes::healthz,
         routes::readyz,
         routes::version,
+        crate::auth::register,
+        crate::auth::login,
+        crate::auth::guest,
+        crate::auth::refresh,
+        crate::auth::logout,
+        crate::auth::me,
     ),
     components(
         schemas(
@@ -53,8 +60,28 @@ use crate::routes;
             RelationshipList,
         )
     ),
+    modifiers(&SecurityAddon),
     tags(
-        (name = "infra", description = "Liveness, readiness, version, and metrics endpoints")
+        (name = "infra", description = "Liveness, readiness, version, and metrics endpoints"),
+        (name = "auth", description = "Registration, login, guests, tokens, and private profile")
     )
 )]
 pub struct ApiDoc;
+
+struct SecurityAddon;
+
+impl utoipa::Modify for SecurityAddon {
+    fn modify(&self, openapi: &mut utoipa::openapi::OpenApi) {
+        let components = openapi.components.get_or_insert_with(Default::default);
+        components.security_schemes.insert(
+            "bearer_auth".to_owned(),
+            SecurityScheme::Http(
+                HttpBuilder::new()
+                    .scheme(HttpAuthScheme::Bearer)
+                    .bearer_format("JWT")
+                    .build(),
+            )
+            .into(),
+        );
+    }
+}

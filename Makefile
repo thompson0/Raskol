@@ -1,4 +1,4 @@
-.PHONY: up down migrate test gen-contracts check-contracts fmt lint run mock
+.PHONY: up down migrate test gen-contracts check-contracts fmt lint run mock dev-keys
 
 ifneq (,$(wildcard .env))
 include .env
@@ -36,3 +36,8 @@ run:
 
 mock:
 	cargo run -p drocsid-dev-server
+
+dev-keys:
+	mkdir -p config
+	openssl genpkey -algorithm ed25519 -out config/jwt_private.pem
+	openssl pkey -in config/jwt_private.pem -pubout -out config/jwt_public.pem

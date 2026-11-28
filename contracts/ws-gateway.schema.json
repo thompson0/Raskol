@@ -69,6 +69,7 @@
       "enum": [
         "unauthorized",
         "invalid_credentials",
+        "invalid_input",
         "email_not_verified",
         "missing_permission",
         "not_found",
