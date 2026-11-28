@@ -195,3 +195,164 @@ async fn logout_revokes_the_access_token_before_it_expires() {
     assert!(matches!(after_logout, Err(AuthError::InvalidToken)));
     assert!(service.refresh(&session.refresh_token).await.is_err());
 }
+
+/// Records messages instead of delivering them.
+struct CaptureMailer {
+    sent: std::sync::Mutex<Vec<raskol_mail::Email>>,
+}
+
+#[async_trait::async_trait]
+impl raskol_mail::Mailer for CaptureMailer {
+    async fn send(&self, email: raskol_mail::Email) -> Result<(), raskol_mail::MailError> {
+        self.sent.lock().expect("lock").push(email);
+        Ok(())
+    }
+}
+
+fn token_from(text: &str, prefix: &str) -> String {
+    text.split(prefix)
+        .nth(1)
+        .expect("link in the message")
+        .split_whitespace()
+        .next()
+        .expect("token after the link")
+        .to_owned()
+}
+
+#[tokio::test]
+#[ignore = "requires DATABASE_URL and RASKOL_AUTH_DATABASE_URL"]
+async fn verification_link_verifies_once() {
+    let auth_db = connect_env("RASKOL_AUTH_DATABASE_URL").await;
+    let capture = std::sync::Arc::new(CaptureMailer {
+        sent: std::sync::Mutex::new(Vec::new()),
+    });
+
+    let issuer = AccessTokenIssuer::new(test_keys(), "raskol-test", "api", 600).expect("issuer");
+    let service = AuthService::new(
+        auth_db,
+        PasswordHasher::new().expect("hasher"),
+        issuer,
+        3_600,
+    )
+    .expect("service")
+    .with_mailer(capture.clone(), "http://127.0.0.1:8080");
+
+    let handle = unique_handle();
+    let email = format!("{handle}@example.test");
+    let user = service
+        .register(RegisterInput {
+            email: &email,
+            handle: &handle,
+            password: "correct horse battery staple",
+            display_name: "Verify Test",
+        })
+        .await
+        .expect("register");
+
+    let (_, verified_before, _) = service.self_user(user.id).await.expect("self user");
+    assert!(!verified_before);
+
+    let sent = {
+        let guard = capture.sent.lock().expect("lock");
+        assert_eq!(guard.len(), 1, "registration must send one message");
+        guard[0].clone()
+    };
+    assert!(sent.text.contains("raskol://verify-email?token="));
+
+    let token = token_from(&sent.text, "raskol://verify-email?token=");
+    service.verify_email(&token).await.expect("first use");
+
+    let (_, verified_after, _) = service.self_user(user.id).await.expect("self user");
+    assert!(verified_after);
+
+    assert!(matches!(
+        service.verify_email(&token).await,
+        Err(AuthError::InvalidToken)
+    ));
+}
+
+#[tokio::test]
+#[ignore = "requires DATABASE_URL and RASKOL_AUTH_DATABASE_URL"]
+async fn password_reset_changes_the_password_once() {
+    let auth_db = connect_env("RASKOL_AUTH_DATABASE_URL").await;
+    let capture = std::sync::Arc::new(CaptureMailer {
+        sent: std::sync::Mutex::new(Vec::new()),
+    });
+
+    let issuer = AccessTokenIssuer::new(test_keys(), "raskol-test", "api", 600).expect("issuer");
+    let service = AuthService::new(
+        auth_db,
+        PasswordHasher::new().expect("hasher"),
+        issuer,
+        3_600,
+    )
+    .expect("service")
+    .with_mailer(capture.clone(), "http://127.0.0.1:8080");
+
+    let handle = unique_handle();
+    let email = format!("{handle}@example.test");
+    let old_password = "correct horse battery staple";
+    let new_password = "uma senha nova bem longa";
+
+    service
+        .register(RegisterInput {
+            email: &email,
+            handle: &handle,
+            password: old_password,
+            display_name: "Reset Test",
+        })
+        .await
+        .expect("register");
+
+    let LoginOutcome::Session(before) = service.login(&email, old_password).await.expect("login")
+    else {
+        panic!("login must return a session");
+    };
+
+    service
+        .request_password_reset(&email)
+        .await
+        .expect("request reset");
+
+    let message = {
+        let guard = capture.sent.lock().expect("lock");
+        assert_eq!(guard.len(), 2, "register + reset messages");
+        let last = guard.last().cloned().expect("reset message");
+        assert!(last.text.contains("raskol://reset-password?token="));
+        last
+    };
+
+    let token = token_from(&message.text, "raskol://reset-password?token=");
+    service
+        .confirm_password_reset(&token, new_password)
+        .await
+        .expect("confirm reset");
+
+    assert!(
+        service.refresh(&before.refresh_token).await.is_err(),
+        "every refresh chain must end"
+    );
+    assert!(
+        matches!(
+            service.login(&email, old_password).await,
+            Err(AuthError::InvalidCredentials)
+        ),
+        "the old password must stop working"
+    );
+
+    let LoginOutcome::Session(after) = service
+        .login(&email, new_password)
+        .await
+        .expect("login with the new password")
+    else {
+        panic!("login must return a session");
+    };
+    assert_eq!(after.user.id, before.user.id);
+
+    assert!(matches!(
+        service
+            .confirm_password_reset(&token, "mais uma senha longa")
+            .await,
+        Err(AuthError::InvalidToken)
+    ));
+}

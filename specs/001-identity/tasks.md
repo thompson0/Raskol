@@ -19,9 +19,9 @@
 - [x] Access JWT Ed25519 (10 min) + `kid`
 - [x] Refresh opaco rotativo + família + revogação
 - [x] Logout e denylist `revoked:{jti}` (família de refresh + access token no Redis)
-- [ ] Verificação de e-mail (token 24 h, uso único)
-- [ ] Reset de senha (token 1 h, uso único)
-- [~] Rate limit: login e registro (reset e reenvio entram com os endpoints de e-mail)
+- [x] Verificação de e-mail (token 24 h, uso único)
+- [x] Reset de senha (token 1 h, uso único)
+- [x] Rate limit: login, registro, reset e reenvio
 
 ## Perfil e social
 
@@ -59,13 +59,13 @@
 ## E-mail
 
 - [ ] SES configurado (sandbox → produção)
-- [ ] Template de verificação (pt-BR)
-- [ ] Template de reset (pt-BR)
+- [x] Template de verificação (pt-BR)
+- [x] Template de reset (pt-BR)
 - [ ] Bounce/complaint registrados
 
 ## Operação
 
-- [ ] Métricas de auth, refresh, e-mail e presença
-- [ ] Spans sem PII
-- [ ] Alertas de falha de login/SES
-- [ ] `docs/decisions.md` e `docs/contract.md` atualizados
+- [x] Métricas de auth, refresh, e-mail e presença
+- [x] Spans sem PII
+- [~] Alertas de falha de login/SES (regras documentadas em `docs/deploy.md`; sem stack de monitoramento até o M9)
+- [x] `docs/decisions.md` e `docs/contract.md` atualizados

@@ -139,6 +139,14 @@ async fn build_auth_service(
     if let Some(mfa) = mfa {
         service = service.with_mfa(mfa);
     }
+    match config.mail.smtp_url.as_deref() {
+        Some(url) => {
+            let mailer = raskol_mail::SmtpMailer::from_url(url, &config.mail.from)
+                .context("failed to build the SMTP mailer")?;
+            service = service.with_mailer(Arc::new(mailer), config.mail.link_base.clone());
+        }
+        None => tracing::warn!("RASKOL_MAIL_SMTP_URL not set; e-mail delivery disabled"),
+    }
 
     Ok(Some(service))
 }

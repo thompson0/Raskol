@@ -42,6 +42,10 @@ impl Limit {
 pub const LOGIN_PER_IP: Limit = Limit::new("login_ip", 5, 60);
 /// Login attempts allowed per account: 10/h.
 pub const LOGIN_PER_ACCOUNT: Limit = Limit::new("login_account", 10, 3600);
+/// Password-reset requests allowed per address: 3/h.
+pub const PASSWORD_RESET_PER_EMAIL: Limit = Limit::new("password_reset_email", 3, 3600);
+/// Verification resends allowed per address: 3/h.
+pub const VERIFY_RESEND_PER_EMAIL: Limit = Limit::new("verify_resend_email", 3, 3600);
 /// Account creations allowed per client IP: 5/h.
 pub const REGISTER_PER_IP: Limit = Limit::new("register_ip", 5, 3600);
 

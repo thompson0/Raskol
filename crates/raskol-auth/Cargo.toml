@@ -15,6 +15,8 @@ chrono.workspace = true
 jsonwebtoken.workspace = true
 rand.workspace = true
 raskol-cache.workspace = true
+raskol-mail.workspace = true
+metrics.workspace = true
 raskol-store.workspace = true
 sea-orm.workspace = true
 serde.workspace = true
@@ -27,5 +29,6 @@ uuid.workspace = true
 tracing.workspace = true
 
 [dev-dependencies]
+async-trait.workspace = true
 ed25519-dalek = { version = "3", features = ["pkcs8", "pem"] }
 totp-rs.workspace = true

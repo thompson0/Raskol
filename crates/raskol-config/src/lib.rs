@@ -39,7 +39,19 @@ pub struct AppConfig {
     pub redis: RedisConfig,
     pub auth: AuthConfig,
     pub mfa: MfaConfig,
+    pub mail: MailConfig,
     pub observability: ObservabilityConfig,
+}
+
+/// Transactional e-mail settings.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MailConfig {
+    /// `smtp://` or `smtps://` URL; empty disables delivery and e-mail endpoints.
+    pub smtp_url: Option<String>,
+    /// `From` header used on every message.
+    pub from: String,
+    /// Public base URL used to build the web fallback links.
+    pub link_base: String,
 }
 
 /// HTTP/WS server binding and network identity configuration.
@@ -123,6 +135,11 @@ impl Default for AppConfig {
                 jwt_private_key_path: None,
                 jwt_public_key_path: None,
             },
+            mail: MailConfig {
+                smtp_url: None,
+                from: "Raskol <no-reply@raskol.dev>".to_owned(),
+                link_base: "http://127.0.0.1:8080".to_owned(),
+            },
             mfa: MfaConfig {
                 encryption_key: None,
                 key_id: "v1".to_owned(),
@@ -204,6 +221,24 @@ impl AppConfig {
             "observability.otlp_endpoint",
             self.observability.otlp_endpoint.as_deref(),
         )?;
+        if let Some(url) = self.mail.smtp_url.as_deref() {
+            let parsed = Url::parse(url).map_err(|err| {
+                ConfigError::Validation(format!("invalid RASKOL_MAIL_SMTP_URL: {err}"))
+            })?;
+            if !matches!(parsed.scheme(), "smtp" | "smtps") {
+                return Err(ConfigError::Validation(
+                    "RASKOL_MAIL_SMTP_URL must use smtp:// or smtps://".to_owned(),
+                ));
+            }
+        }
+        Url::parse(&self.mail.link_base).map_err(|err| {
+            ConfigError::Validation(format!("invalid RASKOL_MAIL_LINK_BASE: {err}"))
+        })?;
+        if self.mail.from.trim().is_empty() {
+            return Err(ConfigError::Validation(
+                "mail.from must not be empty".to_owned(),
+            ));
+        }
 
         if self.auth.issuer.trim().is_empty() {
             return Err(ConfigError::Validation(
@@ -359,6 +394,16 @@ impl AppConfig {
         if let Some(val) = non_empty_env("RASKOL_MFA_ISSUER") {
             self.mfa.issuer = val;
         }
+        if let Some(val) = non_empty_env("RASKOL_MAIL_SMTP_URL") {
+            self.mail.smtp_url = Some(val);
+        }
+        if let Some(val) = non_empty_env("RASKOL_MAIL_FROM") {
+            self.mail.from = val;
+        }
+        if let Some(val) = non_empty_env("RASKOL_MAIL_LINK_BASE") {
+            self.mail.link_base = val;
+        }
+
         if let Some(val) = non_empty_env("RUST_LOG") {
             self.observability.log_level = val;
         }

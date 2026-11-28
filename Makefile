@@ -6,7 +6,7 @@ export
 endif
 
 up:
-	docker compose up -d --wait --remove-orphans postgres redis seaweedfs coturn
+	docker compose up -d --wait --remove-orphans postgres redis mailpit seaweedfs coturn
 	docker compose run --rm seaweedfs-init
 
 down:

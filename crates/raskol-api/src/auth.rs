@@ -10,7 +10,9 @@ use raskol_auth::{AccessClaims, AuthError, AuthService, LoginOutcome, RegisterIn
 use raskol_obs::TRACE_ID_HEADER;
 use raskol_protocol::{
     AuthSession, ErrorCode, GuestRequest, LoginRequest, LoginResponse, LogoutRequest,
-    ProblemDetails, RefreshRequest, RegisterRequest, RegisterResponse, SelfUser, TokenPair,
+    PasswordResetConfirmRequest, PasswordResetRequest, ProblemDetails, RefreshRequest,
+    RegisterRequest, RegisterResponse, ResendVerificationRequest, SelfUser, TokenPair,
+    VerifyEmailRequest,
 };
 use raskol_store::entities::users;
 
@@ -46,7 +48,7 @@ pub async fn register(
     .await?;
     let auth = auth_service(&state, &trace)?;
 
-    let user = auth
+    let user = match auth
         .register(RegisterInput {
             email: &request.email,
             handle: &request.handle,
@@ -54,7 +56,21 @@ pub async fn register(
             display_name: &request.display_name,
         })
         .await
-        .map_err(|err| map_auth_error(err, &trace))?;
+    {
+        Ok(user) => {
+            metrics::counter!("raskol_auth_register_total", "outcome" => "ok").increment(1);
+            user
+        }
+        Err(err) => {
+            let label = match &err {
+                AuthError::Conflict(_) => "conflict",
+                AuthError::InvalidInput(_) => "invalid_input",
+                _ => "error",
+            };
+            metrics::counter!("raskol_auth_register_total", "outcome" => label).increment(1);
+            return Err(map_auth_error(err, &trace));
+        }
+    };
 
     Ok((
         StatusCode::CREATED,
@@ -101,10 +117,25 @@ pub async fn login(
     .await?;
     let auth = auth_service(&state, &trace)?;
 
-    let outcome = auth
-        .login(&request.email, &request.password)
-        .await
-        .map_err(|err| map_auth_error(err, &trace))?;
+    let outcome = match auth.login(&request.email, &request.password).await {
+        Ok(outcome) => {
+            let label = match &outcome {
+                LoginOutcome::Session(_) => "ok",
+                LoginOutcome::MfaRequired { .. } => "mfa_required",
+            };
+            metrics::counter!("raskol_auth_login_total", "outcome" => label).increment(1);
+            outcome
+        }
+        Err(err) => {
+            let label = match &err {
+                AuthError::InvalidCredentials => "invalid_credentials",
+                AuthError::InvalidInput(_) => "invalid_input",
+                _ => "error",
+            };
+            metrics::counter!("raskol_auth_login_total", "outcome" => label).increment(1);
+            return Err(map_auth_error(err, &trace));
+        }
+    };
 
     match outcome {
         LoginOutcome::Session(session) => {
@@ -234,6 +265,127 @@ pub async fn me(
         .map_err(|err| map_auth_error(err, &trace))?;
 
     Ok(Json(to_self_user(&user, email_verified, mfa_enabled)))
+}
+
+/// Confirms an e-mail address using the token from the link.
+#[utoipa::path(
+    post,
+    path = "/v1/auth/verify-email",
+    tag = "auth",
+    request_body = VerifyEmailRequest,
+    responses(
+        (status = 204, description = "E-mail verified"),
+        (status = 401, description = "Invalid or expired token", body = ProblemDetails)
+    )
+)]
+pub async fn verify_email(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(request): Json<VerifyEmailRequest>,
+) -> Result<StatusCode, ApiError> {
+    let trace = trace_id(&headers);
+    let auth = auth_service(&state, &trace)?;
+
+    auth.verify_email(&request.token)
+        .await
+        .map_err(|err| map_auth_error(err, &trace))?;
+
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// Sends another verification link. Always 204, so the endpoint cannot be used
+/// to discover whether an address has an account.
+#[utoipa::path(
+    post,
+    path = "/v1/auth/verify-email/request",
+    tag = "auth",
+    request_body = ResendVerificationRequest,
+    responses(
+        (status = 204, description = "Request accepted"),
+        (status = 429, description = "Rate limited", body = ProblemDetails)
+    )
+)]
+pub async fn request_verification(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(request): Json<ResendVerificationRequest>,
+) -> Result<StatusCode, ApiError> {
+    let trace = trace_id(&headers);
+    rate_limit::check(
+        &state,
+        rate_limit::VERIFY_RESEND_PER_EMAIL,
+        &request.email,
+        &trace,
+    )
+    .await?;
+
+    let auth = auth_service(&state, &trace)?;
+    auth.request_email_verification_for(&request.email)
+        .await
+        .map_err(|err| map_auth_error(err, &trace))?;
+
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// Requests a password-reset link. Always 204, so it cannot be used to discover
+/// which addresses have accounts.
+#[utoipa::path(
+    post,
+    path = "/v1/auth/password-reset",
+    tag = "auth",
+    request_body = PasswordResetRequest,
+    responses(
+        (status = 204, description = "Request accepted"),
+        (status = 429, description = "Rate limited", body = ProblemDetails)
+    )
+)]
+pub async fn request_password_reset(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(request): Json<PasswordResetRequest>,
+) -> Result<StatusCode, ApiError> {
+    let trace = trace_id(&headers);
+    rate_limit::check(
+        &state,
+        rate_limit::PASSWORD_RESET_PER_EMAIL,
+        &request.email,
+        &trace,
+    )
+    .await?;
+
+    let auth = auth_service(&state, &trace)?;
+    auth.request_password_reset(&request.email)
+        .await
+        .map_err(|err| map_auth_error(err, &trace))?;
+
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// Consumes a reset token, replaces the password and ends every session.
+#[utoipa::path(
+    post,
+    path = "/v1/auth/password-reset/confirm",
+    tag = "auth",
+    request_body = PasswordResetConfirmRequest,
+    responses(
+        (status = 204, description = "Password changed"),
+        (status = 400, description = "Invalid input", body = ProblemDetails),
+        (status = 401, description = "Invalid or expired token", body = ProblemDetails)
+    )
+)]
+pub async fn confirm_password_reset(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(request): Json<PasswordResetConfirmRequest>,
+) -> Result<StatusCode, ApiError> {
+    let trace = trace_id(&headers);
+    let auth = auth_service(&state, &trace)?;
+
+    auth.confirm_password_reset(&request.token, &request.password)
+        .await
+        .map_err(|err| map_auth_error(err, &trace))?;
+
+    Ok(StatusCode::NO_CONTENT)
 }
 
 pub(crate) fn auth_service<'a>(

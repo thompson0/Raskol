@@ -25,8 +25,9 @@ pub use identity::{
     AuthSession, GuestRequest, LoginRequest, LoginResponse, LogoutRequest, MfaReauthRequest,
     MfaVerifyRequest, PasswordResetConfirmRequest, PasswordResetRequest, RecoveryCodesResponse,
     RefreshRequest, RegisterRequest, RegisterResponse, Relationship, RelationshipAction,
-    RelationshipKind, RelationshipList, RelationshipUpdateRequest, SelfUser, TokenPair,
-    TotpConfirmRequest, TotpEnrollResponse, UpdateProfileRequest, UserProfile, VerifyEmailRequest,
+    RelationshipKind, RelationshipList, RelationshipUpdateRequest, ResendVerificationRequest,
+    SelfUser, TokenPair, TotpConfirmRequest, TotpEnrollResponse, UpdateProfileRequest, UserProfile,
+    VerifyEmailRequest,
 };
 pub use rest::{
     DependencyCheckStatus, HealthResponse, ReadyChecks, ReadyResponse, VersionResponse,

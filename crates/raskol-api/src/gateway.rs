@@ -134,6 +134,7 @@ async fn handle_socket(
     if let Err(error) =
         persist_presence(&cache, user.id, session.status, session.activity.as_deref()).await
     {
+        metrics::counter!("raskol_presence_updates_total", "outcome" => "failed").increment(1);
         tracing::warn!(%error, "failed to persist initial presence");
     }
     hub.publish(GatewayEvent::Presence(PresenceUpdatedData {
@@ -367,6 +368,7 @@ async fn persist_presence(
         activity: activity.map(str::to_owned),
     };
     let payload = serde_json::to_string(&data).map_err(|error| error.to_string())?;
+    metrics::counter!("raskol_presence_updates_total", "outcome" => "ok").increment(1);
     cache
         .set_ex(&presence_key(user_id), &payload, PRESENCE_TTL_SECS)
         .await

@@ -132,6 +132,30 @@ pré-assinada: a API assina e o cliente fala direto com o S3, então a latência
 relevante é cliente ↔ S3.
 
 
+## Observabilidade
+
+Métricas expostas em `/metrics` (bloqueado de fora pelo Caddy):
+
+| Métrica | Labels | Uso |
+|---|---|---|
+| `raskol_auth_login_total` | `outcome` (`ok`, `mfa_required`, `invalid_credentials`, `invalid_input`, `error`) | ataque de força bruta, regressão de login |
+| `raskol_auth_register_total` | `outcome` (`ok`, `conflict`, `invalid_input`, `error`) | abuso de cadastro |
+| `raskol_rate_limited_total` | `scope` | quando o limite dispara |
+| `raskol_rate_limit_unavailable_total` | `scope` | Redis fora: limite não aplicado |
+| `raskol_mail_total` | `kind` (`verification`, `password_reset`), `outcome` (`sent`, `failed`) | entrega de e-mail |
+| `raskol_presence_updates_total` | `outcome` | escrita de presença no Redis |
+| `raskol_http_healthz_total` | — | liveness |
+
+Spans não carregam PII: o HTTP span registra método, rota e `trace_id`; e-mail,
+senha e token só existem no corpo da requisição e nunca são logados.
+
+Alertas mínimos sugeridos (quando existir Prometheus/Alertmanager):
+
+- `rate(raskol_auth_login_total{outcome="invalid_credentials"}[5m])` acima do normal → possível força bruta;
+- qualquer `raskol_rate_limit_unavailable_total` → Redis degradado;
+- `raskol_mail_total{outcome="failed"} > 0` por 15 min → SES/relay quebrado;
+- `raskol_presence_updates_total{outcome="failed"} > 0` → presença inconsistente.
+
 ## Primeira configuração de produção
 
 1. Trocar o symlink `/etc/raskol/raskol.env` por um arquivo real com segredos

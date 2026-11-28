@@ -6,6 +6,7 @@ members = [
     "crates/raskol-config",
     "crates/raskol-store",
     "crates/raskol-cache",
+    "crates/raskol-mail",
     "crates/raskol-auth",
     "crates/raskol-obs",
     "crates/raskol-rtc",
@@ -40,6 +41,7 @@ raskol-domain = { path = "crates/raskol-domain", version = "0.1.0" }
 raskol-config = { path = "crates/raskol-config", version = "0.1.0" }
 raskol-store = { path = "crates/raskol-store", version = "0.1.0" }
 raskol-cache = { path = "crates/raskol-cache", version = "0.1.0" }
+raskol-mail = { path = "crates/raskol-mail", version = "0.1.0" }
 raskol-auth = { path = "crates/raskol-auth", version = "0.1.0" }
 raskol-gateway = { path = "crates/raskol-gateway", version = "0.1.0" }
 raskol-obs = { path = "crates/raskol-obs", version = "0.1.0" }
@@ -50,6 +52,7 @@ anyhow = "1"
 aes-gcm = "0.11"
 argon2 = "0.6"
 async-trait = "0.1"
+lettre = { version = "0.11", default-features = false, features = ["builder", "smtp-transport", "tokio1", "tokio1-rustls-tls"] }
 axum = { version = "0.8", features = ["macros"] }
 base64 = "0.23"
 chrono = "0.4"

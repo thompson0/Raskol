@@ -5,6 +5,7 @@
 //! audience, and key material are supplied by the caller. Transport adapters decide whether
 //! a token arrives in an `Authorization` header or an httpOnly cookie.
 
+pub mod email;
 pub mod mfa;
 pub mod password;
 pub mod service;
