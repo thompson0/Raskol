@@ -9,6 +9,7 @@ use utoipa::ToSchema;
 pub enum ErrorCode {
     Unauthorized,
     InvalidCredentials,
+    InvalidInput,
     EmailNotVerified,
     MissingPermission,
     NotFound,

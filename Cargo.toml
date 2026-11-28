@@ -40,6 +40,7 @@ drocsid-domain = { path = "crates/drocsid-domain", version = "0.1.0" }
 drocsid-config = { path = "crates/drocsid-config", version = "0.1.0" }
 drocsid-store = { path = "crates/drocsid-store", version = "0.1.0" }
 drocsid-cache = { path = "crates/drocsid-cache", version = "0.1.0" }
+drocsid-auth = { path = "crates/drocsid-auth", version = "0.1.0" }
 drocsid-obs = { path = "crates/drocsid-obs", version = "0.1.0" }
 drocsid-rtc = { path = "crates/drocsid-rtc", version = "0.1.0" }
 drocsid-api = { path = "crates/drocsid-api", version = "0.1.0" }

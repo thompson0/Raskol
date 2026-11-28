@@ -34,6 +34,7 @@ async fn server_smoke_health_ready_metrics_version_and_openapi() {
     let state = AppState {
         config: Arc::new(AppConfig::default()),
         db: None,
+        auth: None,
         cache: None,
         metrics,
     };

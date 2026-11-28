@@ -3,4 +3,4 @@
 /**
  * Private account view (`GET /v1/users/@me`); includes e-mail fields only for the owner.
  */
-export type SelfUser = { id: string, handle: string, display_name: string, bio: string | null, avatar_url: string | null, banner_url: string | null, is_guest: boolean, email: string, email_verified: boolean, };
+export type SelfUser = { id: string, handle: string, display_name: string, bio: string | null, avatar_url: string | null, banner_url: string | null, is_guest: boolean, email: string | null, email_verified: boolean, };

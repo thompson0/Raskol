@@ -1,5 +1,6 @@
 //! HTTP API router, OpenAPI specification, and RFC 9457 `problem+json` error mapping.
 
+pub mod auth;
 pub mod error;
 pub mod openapi;
 pub mod routes;
@@ -7,7 +8,8 @@ pub mod routes;
 use std::sync::Arc;
 
 use axum::Router;
-use axum::routing::get;
+use axum::routing::{get, post};
+use drocsid_auth::AuthService;
 use drocsid_cache::CacheClient;
 use drocsid_config::AppConfig;
 use drocsid_obs::{TRACE_ID_HEADER, UuidV7MakeRequestId};
@@ -24,6 +26,7 @@ pub use openapi::ApiDoc;
 pub struct AppState {
     pub config: Arc<AppConfig>,
     pub db: Option<DatabaseConnection>,
+    pub auth: Option<Arc<AuthService>>,
     pub cache: Option<CacheClient>,
     pub metrics: PrometheusHandle,
 }
@@ -53,6 +56,12 @@ pub fn build_router(state: AppState) -> Router {
         .route("/metrics", get(routes::metrics))
         .route("/version", get(routes::version))
         .route("/openapi.json", get(routes::openapi_json))
+        .route("/v1/auth/register", post(auth::register))
+        .route("/v1/auth/login", post(auth::login))
+        .route("/v1/auth/guest", post(auth::guest))
+        .route("/v1/auth/refresh", post(auth::refresh))
+        .route("/v1/auth/logout", post(auth::logout))
+        .route("/v1/users/@me", get(auth::me))
         .with_state(state)
         .layer(PropagateRequestIdLayer::new(TRACE_ID_HEADER.clone()))
         .layer(trace_layer)

@@ -20,6 +20,7 @@ apps/drocsid-client/src-tauri/target/
 *.pfx
 secrets/
 config/local.toml
+config/*.pem
 *.local.toml
 
 # ---------- Dados locais / volumes ----------

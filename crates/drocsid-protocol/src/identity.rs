@@ -97,7 +97,8 @@ pub struct SelfUser {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub banner_url: Option<String>,
     pub is_guest: bool,
-    pub email: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub email: Option<String>,
     pub email_verified: bool,
 }
 
@@ -204,7 +205,7 @@ mod tests {
                 avatar_url: None,
                 banner_url: None,
                 is_guest: false,
-                email: "alice@example.com".to_owned(),
+                email: Some("alice@example.com".to_owned()),
                 email_verified: true,
             },
         };

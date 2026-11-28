@@ -130,6 +130,7 @@ mod tests {
         AppState {
             config: Arc::new(AppConfig::default()),
             db: None,
+            auth: None,
             cache: None,
             metrics,
         }
@@ -153,6 +154,7 @@ mod tests {
         assert!(resp.headers().contains_key("x-trace-id"));
 
         let openapi_resp = app
+            .clone()
             .oneshot(
                 Request::builder()
                     .uri("/openapi.json")
@@ -162,5 +164,25 @@ mod tests {
             .await
             .expect("response");
         assert_eq!(openapi_resp.status(), StatusCode::OK);
+    }
+
+    #[tokio::test]
+    async fn auth_routes_report_unavailable_without_service() {
+        let app = build_router(test_state());
+        let resp = app
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/v1/auth/login")
+                    .header("content-type", "application/json")
+                    .body(Body::from(
+                        r#"{"email":"alice@example.test","password":"secret"}"#,
+                    ))
+                    .expect("request"),
+            )
+            .await
+            .expect("response");
+
+        assert_eq!(resp.status(), StatusCode::SERVICE_UNAVAILABLE);
     }
 }

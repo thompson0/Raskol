@@ -11,6 +11,83 @@ pub struct ApiError {
 }
 
 impl ApiError {
+    /// Builds an RFC 9457 problem from a status and domain error code.
+    pub fn new(
+        status: StatusCode,
+        code: ErrorCode,
+        detail: impl Into<String>,
+        trace_id: impl Into<String>,
+    ) -> Self {
+        let title = status.canonical_reason().unwrap_or("Error").to_owned();
+
+        Self {
+            problem: ProblemDetails {
+                problem_type: format!("https://drocsid.dev/errors/{}", error_code_slug(code)),
+                title,
+                status: status.as_u16(),
+                detail: detail.into(),
+                trace_id: trace_id.into(),
+                code,
+                retry_after_ms: None,
+            },
+        }
+    }
+
+    /// 400 for payload validation failures.
+    pub fn invalid_input(detail: impl Into<String>, trace_id: impl Into<String>) -> Self {
+        Self::new(
+            StatusCode::BAD_REQUEST,
+            ErrorCode::InvalidInput,
+            detail,
+            trace_id,
+        )
+    }
+
+    /// 401 for a failed password or unknown account; never reveals which one.
+    pub fn invalid_credentials(trace_id: impl Into<String>) -> Self {
+        Self::new(
+            StatusCode::UNAUTHORIZED,
+            ErrorCode::InvalidCredentials,
+            "invalid email or password",
+            trace_id,
+        )
+    }
+
+    /// 401 for a missing, invalid, or expired token.
+    pub fn unauthorized(detail: impl Into<String>, trace_id: impl Into<String>) -> Self {
+        Self::new(
+            StatusCode::UNAUTHORIZED,
+            ErrorCode::Unauthorized,
+            detail,
+            trace_id,
+        )
+    }
+
+    /// 409 for unique-field or state conflicts.
+    pub fn conflict(detail: impl Into<String>, trace_id: impl Into<String>) -> Self {
+        Self::new(StatusCode::CONFLICT, ErrorCode::Conflict, detail, trace_id)
+    }
+
+    /// 503 when an optional subsystem (for example auth) was not configured.
+    pub fn service_unavailable(detail: impl Into<String>, trace_id: impl Into<String>) -> Self {
+        Self::new(
+            StatusCode::SERVICE_UNAVAILABLE,
+            ErrorCode::Internal,
+            detail,
+            trace_id,
+        )
+    }
+
+    /// 500 with a generic message; details belong in logs, not responses.
+    pub fn internal(trace_id: impl Into<String>) -> Self {
+        Self::new(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            ErrorCode::Internal,
+            "internal error",
+            trace_id,
+        )
+    }
+
     /// Builds a `ProblemDetails` response from a domain error and request `trace_id`.
     pub fn from_domain(err: &DomainError, trace_id: impl Into<String>) -> Self {
         let status = err.http_status();
@@ -52,6 +129,7 @@ fn error_code_slug(code: ErrorCode) -> &'static str {
     match code {
         ErrorCode::Unauthorized => "unauthorized",
         ErrorCode::InvalidCredentials => "invalid_credentials",
+        ErrorCode::InvalidInput => "invalid_input",
         ErrorCode::EmailNotVerified => "email_not_verified",
         ErrorCode::MissingPermission => "missing_permission",
         ErrorCode::NotFound => "not_found",

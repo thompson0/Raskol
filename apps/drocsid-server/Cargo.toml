@@ -11,6 +11,7 @@ workspace = true
 anyhow.workspace = true
 axum.workspace = true
 drocsid-api.workspace = true
+drocsid-auth.workspace = true
 drocsid-cache.workspace = true
 drocsid-config.workspace = true
 drocsid-obs.workspace = true

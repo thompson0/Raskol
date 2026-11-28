@@ -2,7 +2,9 @@
 
 use sea_orm::entity::prelude::DateTimeWithTimeZone;
 use sea_orm::sea_query::Expr;
-use sea_orm::{ActiveModelTrait, ColumnTrait, ConnectionTrait, EntityTrait, QueryFilter, Set};
+use sea_orm::{
+    ActiveModelTrait, ColumnTrait, ConnectionTrait, EntityTrait, QueryFilter, QuerySelect, Set,
+};
 use uuid::Uuid;
 
 use crate::StoreError;
@@ -46,6 +48,18 @@ pub async fn find_token_by_hash(
 ) -> Result<Option<auth_tokens::Model>, StoreError> {
     Ok(auth_tokens::Entity::find()
         .filter(auth_tokens::Column::TokenHash.eq(token_hash.to_vec()))
+        .one(conn)
+        .await?)
+}
+
+/// Looks up and locks a token row for refresh rotation.
+pub async fn find_token_by_hash_for_update(
+    conn: &impl ConnectionTrait,
+    token_hash: &[u8],
+) -> Result<Option<auth_tokens::Model>, StoreError> {
+    Ok(auth_tokens::Entity::find()
+        .filter(auth_tokens::Column::TokenHash.eq(token_hash.to_vec()))
+        .lock_exclusive()
         .one(conn)
         .await?)
 }

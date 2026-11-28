@@ -13,19 +13,19 @@
 ## Auth
 
 - [x] Argon2id (parâmetros OWASP) + salt
-- [ ] Registro com `handle` único e normalizado
-- [ ] Login e `invalid_credentials` genérico
-- [ ] Guest (`device_id`) com escopo de sala
+- [x] Registro com `handle` único e normalizado
+- [x] Login e `invalid_credentials` genérico
+- [x] Guest (`device_id`) com escopo de sala
 - [x] Access JWT Ed25519 (10 min) + `kid`
-- [~] Refresh opaco rotativo + família + revogação (geração/hash prontos; rotação e família pendentes)
-- [ ] Logout e denylist `revoked:{jti}`
+- [x] Refresh opaco rotativo + família + revogação
+- [~] Logout e denylist `revoked:{jti}` (logout/revogação de família prontos; denylist no Redis pendente)
 - [ ] Verificação de e-mail (token 24 h, uso único)
 - [ ] Reset de senha (token 1 h, uso único)
 - [ ] Rate limit: login, registro, reset, reenvio
 
 ## Perfil e social
 
-- [ ] `GET/PATCH /v1/users/@me` e perfil público
+- [~] `GET/PATCH /v1/users/@me` e perfil público (`GET` pronto; `PATCH` pendente)
 - [ ] Avatar/banner por URL pré-assinada
 - [ ] Pedido de amizade, aceite, remoção
 - [ ] Bloqueio assimétrico com efeito em DM/pedido

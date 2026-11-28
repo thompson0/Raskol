@@ -48,6 +48,7 @@ Uma spec por funcionalidade. `plan.md` e `tasks.md` são criados **ao iniciar** 
 ```bash
 make up              # Postgres, Redis, MinIO e coturn (healthy)
 make migrate         # aplica a migração de bootstrap (schemas, funções, RLS)
+make dev-keys        # gera as chaves Ed25519 locais em config/ (ignorado pelo git)
 make run             # drocsid-server em :8080
 make test            # cargo nextest run --workspace
 make gen-contracts   # regenera contracts/ e packages/contracts/src
