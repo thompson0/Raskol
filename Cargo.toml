@@ -17,6 +17,7 @@ members = [
     "crates/raskol-testkit",
     "apps/raskol-server",
     "tools/dev-server",
+    "tools/spike-media",
     "migrations",
     "xtask",
 ]

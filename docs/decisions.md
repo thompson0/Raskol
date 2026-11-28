@@ -71,10 +71,12 @@ tela no processo nativo); `participant_id` é por sessão.
 **Status:** aceita · **Decisão:** `str0m`, sem MCU, sem transcodificação, 1 nó por sala no MVP.
 **Consequência:** `str0m` é 0.x → pin exato + adaptador `raskol-rtc`.
 
-## ADR-010 — Frame mode no MVP
+## ADR-010 — RTP mode no MVP
 
-**Status:** proposta (spike S3) · **Decisão:** frame mode; RTP mode como otimização medida.
-**Consequência:** forward sem copiar payload (`Arc<[u8]>`); CPU maior que RTP mode.
+**Status:** aceita (spike S1, `specs/002-media-core/spikes/S1.md`) · **Decisão:** **RTP mode**;
+frame mode fica atrás da porta `MediaEngine` como experimento, não como default.
+**Consequência:** forward sem copiar payload (`Arc<[u8]>`); 20 assinantes custam ~0,014% de um
+núcleo, contra ~40 núcleos do frame mode (decode + encode software por assinante).
 
 ## ADR-011 — Cliente sempre ofertante, dois PCs
 
