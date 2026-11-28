@@ -1,0 +1,15 @@
+# Public entrypoint: TLS termination and reverse proxy for the Raskol API.
+# Applied to /etc/caddy/Caddyfile by deploy/edge.sh.
+#
+# RASKOL_DOMAIN comes from /etc/systemd/system/caddy.service.d/raskol.conf,
+# written by edge.sh, so the same file works for dev and production hosts.
+
+{$RASKOL_DOMAIN:raskol-dev.duckdns.org} {
+	encode zstd gzip
+
+	# Prometheus metrics are for local scraping only.
+	@metrics path /metrics
+	respond @metrics 404
+
+	reverse_proxy 127.0.0.1:8080
+}

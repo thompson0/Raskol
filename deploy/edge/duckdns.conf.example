@@ -1,0 +1,5 @@
+# Installed as /etc/duckdns.conf (0600 root). Token comes from duckdns.org.
+# Records must exist in the panel first: the update API does not create them.
+DUCKDNS_DOMAIN=raskol-dev
+DUCKDNS_TOKEN=change_me
+DUCKDNS_IP=203.0.113.10

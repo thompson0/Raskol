@@ -73,6 +73,47 @@ credencial de produção.
 - `8080` não é exposto: o proxy reverso (TLS) ainda não foi definido; por ora o
   health check é local.
 
+## Edge: DNS e TLS
+
+O acesso público passa por **Caddy** (TLS automático) e o nome vem do **DuckDNS**
+(gratuito). O certificado é emitido por HTTP-01, então as portas 80/443 precisam
+estar abertas no security group.
+
+```bash
+sudo deploy/edge.sh --domain raskol-dev.duckdns.org   # instala/atualiza arquivos
+sudo deploy/edge.sh --domain raskol-dev.duckdns.org --start   # habilita o Caddy
+```
+
+O script aplica, de forma idempotente:
+
+| Caminho | Conteúdo |
+|---|---|
+| `/etc/caddy/Caddyfile` | proxy para `127.0.0.1:8080`, gzip/zstd, `/metrics` responde 404 |
+| `/etc/systemd/system/caddy.service.d/raskol.conf` | `RASKOL_DOMAIN` usado pelo Caddyfile |
+| `/usr/local/bin/duckdns-update.sh` | atualiza o registro A |
+| `/etc/systemd/system/duckdns-update.{service,timer}` | timer diário |
+| `/etc/duckdns.conf` | `DUCKDNS_DOMAIN`, `DUCKDNS_TOKEN`, `DUCKDNS_IP` (0600) |
+
+Duas armadilhas:
+
+- **O DuckDNS apaga registros sem update por 30 dias** — por isso o timer não é opcional.
+- **A API do DuckDNS não cria domínio**: o nome precisa existir no painel primeiro;
+  a API só atualiza o IP. O mesmo vale para o host do TURN.
+
+Rode `--start` apenas quando o nome já resolver para este host; caso contrário o
+ACME falha e o Let's Encrypt pode bloquear novas tentativas por uma hora.
+
+Caddy 2 vem do repositório oficial (não automatizado aqui):
+
+```bash
+sudo apt install -y debian-keyring debian-archive-keyring apt-transport-https
+curl -fsSL https://dl.cloudsmith.io/public/caddy/stable/gpg.key |
+  sudo gpg --dearmor -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg
+curl -fsSL https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt |
+  sudo tee /etc/apt/sources.list.d/caddy-stable.list
+sudo apt update && sudo apt install -y caddy
+```
+
 ## Objeto storage: SeaweedFS só em dev
 
 `docker-compose.yml` sobe SeaweedFS + `seaweedfs-init` (bucket `attachments`)
