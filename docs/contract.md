@@ -253,6 +253,7 @@ por participante.
 |---|---|---|
 | `unauthorized` | 401 | token ausente/expirado |
 | `invalid_credentials` | 401 | e-mail/senha inválidos (sempre genérico) |
+| `invalid_input` | 400 | payload inválido (handle, senha, e-mail) |
 | `email_not_verified` | 403 | conta não verificada tentando ação que exige verificação |
 | `missing_permission` | 403 | sem permissão |
 | `not_found` | 404 | inexistente/invisível |
