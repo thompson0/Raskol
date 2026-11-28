@@ -15,7 +15,7 @@
 ## Fundação de mídia
 
 - [ ] `raskol-rtc`: porta `MediaEngine` (`PeerSession`, `RtpPacket`, `Mid/Rid`) com adaptador `str0m`
-- [ ] `raskol-rtc`: socket UDP `7881` por worker com `SO_REUSEPORT` e demux por ufrag
+- [x] `raskol-rtc`: socket UDP `7881` por worker com `SO_REUSEPORT` e demux por ufrag
 - [ ] `raskol-rtc`: testes de integração `str0m`×`str0m` (offer/answer, ICE em loopback)
 - [ ] `raskol-store`: repositório de `rooms`, `room_members`, `room_bans` (SeaORM)
 - [ ] `raskol-api`: `POST /v1/rooms`, `GET/PATCH/DELETE /v1/rooms/{id}`, `room_full`, `session_expired`
