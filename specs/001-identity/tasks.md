@@ -21,7 +21,7 @@
 - [x] Logout e denylist `revoked:{jti}` (família de refresh + access token no Redis)
 - [x] Verificação de e-mail (token 24 h, uso único)
 - [x] Reset de senha (token 1 h, uso único)
-- [~] Rate limit: login e registro (reset e reenvio entram com os endpoints de e-mail)
+- [x] Rate limit: login, registro, reset e reenvio
 
 ## Perfil e social
 
@@ -65,7 +65,7 @@
 
 ## Operação
 
-- [ ] Métricas de auth, refresh, e-mail e presença
-- [ ] Spans sem PII
-- [ ] Alertas de falha de login/SES
-- [ ] `docs/decisions.md` e `docs/contract.md` atualizados
+- [x] Métricas de auth, refresh, e-mail e presença
+- [x] Spans sem PII
+- [~] Alertas de falha de login/SES (regras documentadas em `docs/deploy.md`; sem stack de monitoramento até o M9)
+- [x] `docs/decisions.md` e `docs/contract.md` atualizados

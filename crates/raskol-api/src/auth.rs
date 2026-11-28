@@ -48,7 +48,7 @@ pub async fn register(
     .await?;
     let auth = auth_service(&state, &trace)?;
 
-    let user = auth
+    let user = match auth
         .register(RegisterInput {
             email: &request.email,
             handle: &request.handle,
@@ -56,7 +56,21 @@ pub async fn register(
             display_name: &request.display_name,
         })
         .await
-        .map_err(|err| map_auth_error(err, &trace))?;
+    {
+        Ok(user) => {
+            metrics::counter!("raskol_auth_register_total", "outcome" => "ok").increment(1);
+            user
+        }
+        Err(err) => {
+            let label = match &err {
+                AuthError::Conflict(_) => "conflict",
+                AuthError::InvalidInput(_) => "invalid_input",
+                _ => "error",
+            };
+            metrics::counter!("raskol_auth_register_total", "outcome" => label).increment(1);
+            return Err(map_auth_error(err, &trace));
+        }
+    };
 
     Ok((
         StatusCode::CREATED,
@@ -103,10 +117,25 @@ pub async fn login(
     .await?;
     let auth = auth_service(&state, &trace)?;
 
-    let outcome = auth
-        .login(&request.email, &request.password)
-        .await
-        .map_err(|err| map_auth_error(err, &trace))?;
+    let outcome = match auth.login(&request.email, &request.password).await {
+        Ok(outcome) => {
+            let label = match &outcome {
+                LoginOutcome::Session(_) => "ok",
+                LoginOutcome::MfaRequired { .. } => "mfa_required",
+            };
+            metrics::counter!("raskol_auth_login_total", "outcome" => label).increment(1);
+            outcome
+        }
+        Err(err) => {
+            let label = match &err {
+                AuthError::InvalidCredentials => "invalid_credentials",
+                AuthError::InvalidInput(_) => "invalid_input",
+                _ => "error",
+            };
+            metrics::counter!("raskol_auth_login_total", "outcome" => label).increment(1);
+            return Err(map_auth_error(err, &trace));
+        }
+    };
 
     match outcome {
         LoginOutcome::Session(session) => {

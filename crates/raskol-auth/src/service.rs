@@ -388,8 +388,20 @@ impl AuthService {
         );
         let message = email::verification(to, &app_link, &web_link, EMAIL_VERIFY_TTL_HOURS as u64);
 
-        if let Err(err) = mailer.send(message).await {
-            tracing::warn!(error = %err, "verification e-mail could not be sent");
+        match mailer.send(message).await {
+            Ok(()) => {
+                metrics::counter!("raskol_mail_total", "kind" => "verification", "outcome" => "sent")
+                    .increment(1);
+            }
+            Err(err) => {
+                metrics::counter!(
+                    "raskol_mail_total",
+                    "kind" => "verification",
+                    "outcome" => "failed"
+                )
+                .increment(1);
+                tracing::warn!(error = %err, "verification e-mail could not be sent");
+            }
         }
     }
 
@@ -454,8 +466,20 @@ impl AuthService {
         let message =
             email::password_reset(to, &app_link, &web_link, PASSWORD_RESET_TTL_MINUTES as u64);
 
-        if let Err(err) = mailer.send(message).await {
-            tracing::warn!(error = %err, "password reset e-mail could not be sent");
+        match mailer.send(message).await {
+            Ok(()) => {
+                metrics::counter!("raskol_mail_total", "kind" => "password_reset", "outcome" => "sent")
+                    .increment(1);
+            }
+            Err(err) => {
+                metrics::counter!(
+                    "raskol_mail_total",
+                    "kind" => "password_reset",
+                    "outcome" => "failed"
+                )
+                .increment(1);
+                tracing::warn!(error = %err, "password reset e-mail could not be sent");
+            }
         }
     }
 

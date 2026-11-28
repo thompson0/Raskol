@@ -303,6 +303,18 @@ de região; 50 participantes, 8 publicando e os demais números continuam. Se o 
 
 ---
 
+## ADR-041 — E-mail transacional por SMTP
+
+**Status:** aceita · **Contexto:** verificação de e-mail e reset de senha precisam de entrega real;
+a 001 prevê SES. O ambiente local não pode depender da AWS nem vazar mensagens para endereços reais.
+**Decisão:** uma porta `Mailer` com um único adaptador SMTP (`lettre`, rustls). Em dev aponta para o
+Mailpit do compose (`1025`/`8025`); em produção aponta para o endpoint SMTP do SES. Nenhuma
+credencial no código: o `/etc/raskol/raskol.env` guarda a URL.
+**Consequência:** o SES v2 pela API (que usaria a role da instância, sem senha SMTP) fica como
+otimização futura; hoje o SES exige credencial SMTP dedicada. Trocar de provedor é trocar a URL.
+
+---
+
 ## Pendentes
 
 | ADR | Depende de |

@@ -3157,6 +3157,7 @@ dependencies = [
  "chrono",
  "ed25519-dalek",
  "jsonwebtoken",
+ "metrics",
  "rand 0.10.4",
  "raskol-cache",
  "raskol-mail",

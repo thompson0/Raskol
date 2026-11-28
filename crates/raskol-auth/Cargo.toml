@@ -16,6 +16,7 @@ jsonwebtoken.workspace = true
 rand.workspace = true
 raskol-cache.workspace = true
 raskol-mail.workspace = true
+metrics.workspace = true
 raskol-store.workspace = true
 sea-orm.workspace = true
 serde.workspace = true
