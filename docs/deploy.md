@@ -1,0 +1,92 @@
+# Deploy
+
+O backend roda numa única EC2 (perfil single-node, ver ADR de hospedagem). O
+**deploy mora na máquina**: um script + unit systemd. O GitHub Actions é só um
+gatilho manual (`workflow_dispatch`) que chama esse script por SSH.
+
+```
+GitHub Actions (manual) --> SSH --> ubuntu@16.58.253.131
+                                      sudo /opt/raskol/deploy.sh --ref <ref>
+                                        git fetch/checkout
+                                        cargo build --release -p raskol-server -p raskol-migration
+                                        instala binários + roda migrações
+                                        systemctl restart raskol-server
+                                        health check /healthz (rollback se falhar)
+```
+
+## Layout no host
+
+| Caminho | Conteúdo |
+|---|---|
+| `/data/raskol` | checkout do repositório; `target/` do build fica em `/data` |
+| `/opt/raskol/deploy.sh` | script de deploy instalado (cópia de `deploy/deploy.sh`) |
+| `/opt/raskol/bin/` | `raskol-server`, `raskol-migration` (+ `.prev` para rollback) |
+| `/etc/raskol/raskol.env` | variáveis do serviço (0600). Em dev é symlink para `/data/raskol/.env` |
+| `/etc/raskol/jwt_*.pem` | chave Ed25519 do JWT (fora do repositório) |
+| `/var/lib/raskol` | estado do usuário `raskol` |
+| `/data/docker` | data-root do Docker (docker-compose dev) |
+
+O disco raiz tem 6,7 G; tudo que cresce (checkout, `target`, Docker, volumes)
+vive em `/data` (EBS separado, montado via `fstab`).
+
+## Bootstrap (uma vez)
+
+```bash
+ssh ubuntu@16.58.253.131
+git clone https://github.com/thompson0/Raskol.git /data/raskol
+sudo /data/raskol/deploy/bootstrap.sh      # user, dirs, unit, env, chaves JWT
+```
+
+O `bootstrap.sh` é idempotente. Ele não sobe o serviço; o primeiro
+`deploy.sh` é que instala os binários.
+
+## Uso
+
+```bash
+sudo /opt/raskol/deploy.sh --ref main
+sudo /opt/raskol/deploy.sh --ref feat/foo --no-migrate
+sudo /opt/raskol/deploy.sh --no-build        # só reinicia com o binário atual
+```
+
+Logs: `journalctl -u raskol-server -f`.
+Se o `/healthz` não responder em 60 s, o script restaura o binário `.prev` e
+reinicia.
+
+## GitHub Action
+
+`.github/workflows/deploy.yml`, disparada à mão. Inputs: `ref`, `run_migrations`,
+`build`. Secrets necessários (Environment `production`):
+
+| Secret | Valor |
+|---|---|
+| `DEPLOY_SSH_KEY` | chave privada dedicada ao deploy (`~/.ssh/raskol-deploy` na máquina de quem opera) |
+
+A chave pública correspondente está em `~/.ssh/authorized_keys` do usuário
+`ubuntu`. Ela tem o mesmo poder do usuário (sudo NOPASSWD) — trate como
+credencial de produção.
+
+## Rede e segurança
+
+- Security group: `22` (deploy), `80`, `443`, `3478/tcp+udp`, `49152-49252/udp+tcp`.
+- SSH **somente chave** (`PasswordAuthentication no`); `fail2ban` ativo no jail `sshd`.
+- Elastic IP `16.58.253.131` fixo; sem ele o IP muda ao parar a instância.
+- `8080` não é exposto: o proxy reverso (TLS) ainda não foi definido; por ora o
+  health check é local.
+
+## Objeto storage: SeaweedFS só em dev
+
+`docker-compose.yml` sobe SeaweedFS + `seaweedfs-init` (bucket `attachments`)
+com credenciais de desenvolvimento em `docker/seaweedfs/s3.json`.
+
+- **dev**: `S3_ENDPOINT=http://127.0.0.1:8333` (ou pelo nome do serviço na rede do compose).
+- **prod**: AWS S3 — `S3_ENDPOINT=https://s3.sa-east-1.amazonaws.com` e credenciais
+  via IAM (role da instância ou usuário dedicado). Nada de SeaweedFS em produção.
+
+## Primeira configuração de produção
+
+1. Trocar o symlink `/etc/raskol/raskol.env` por um arquivo real com segredos
+   (ver `deploy/raskol.env.example`) e `RASKOL_ENV=production`.
+2. `RASKOL_PUBLIC_IP` = IP do Elastic IP; `DATABASE_URL`/`*_DATABASE_URL` do
+   Postgres gerenciado.
+3. S3 da AWS e `TURN_SECRET` real.
+4. Rodar `deploy.sh --ref main` e conferir `curl -fsS http://127.0.0.1:8080/readyz`.
