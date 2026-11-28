@@ -6,11 +6,16 @@
 use chrono::{Duration, Utc};
 use raskol_store::StoreError;
 use raskol_store::entities::users;
-use raskol_store::repositories::{TokenKind, auth_tokens, identities, users as user_repo};
+use raskol_store::repositories::{
+    TokenKind, auth_tokens, identities, mfa as mfa_repo, users as user_repo,
+};
 use sea_orm::entity::prelude::DateTimeWithTimeZone;
 use sea_orm::{DatabaseConnection, SqlErr, TransactionTrait};
 use uuid::Uuid;
 
+use crate::mfa::{
+    Challenge, MfaRuntime, generate_recovery_codes, generate_totp_secret, hash_recovery_code,
+};
 use crate::{
     AccessClaims, AccessTokenIssuer, AuthError, OpaqueToken, PasswordHasher, digest_opaque_token,
 };
@@ -51,13 +56,29 @@ pub struct RefreshedTokens {
     pub refresh_token: String,
 }
 
-/// Account flows: registration, login, guests, refresh rotation, and logout.
+/// Login result: a session or a short-lived MFA challenge.
+pub enum LoginOutcome {
+    Session(Box<IssuedSession>),
+    MfaRequired {
+        challenge_token: String,
+        expires_in: u64,
+    },
+}
+
+/// TOTP enrollment data returned once.
+pub struct TotpEnrollment {
+    pub secret: String,
+    pub otpauth_url: String,
+}
+
+/// Account flows: registration, login, guests, refresh rotation, and MFA.
 #[derive(Clone)]
 pub struct AuthService {
     auth_db: DatabaseConnection,
     passwords: PasswordHasher,
     issuer: AccessTokenIssuer,
     refresh_ttl_secs: u64,
+    mfa: Option<MfaRuntime>,
 }
 
 impl AuthService {
@@ -79,7 +100,14 @@ impl AuthService {
             passwords,
             issuer,
             refresh_ttl_secs,
+            mfa: None,
         })
+    }
+
+    /// Attaches TOTP MFA support.
+    pub fn with_mfa(mut self, mfa: MfaRuntime) -> Self {
+        self.mfa = Some(mfa);
+        self
     }
 
     /// Creates an account and its password identity. Tokens are issued on login.
@@ -119,8 +147,8 @@ impl AuthService {
         Ok(user)
     }
 
-    /// Verifies the password and issues a new access/refresh pair.
-    pub async fn login(&self, email: &str, password: &str) -> Result<IssuedSession, AuthError> {
+    /// Verifies the password and either issues a session or returns an MFA challenge.
+    pub async fn login(&self, email: &str, password: &str) -> Result<LoginOutcome, AuthError> {
         let email = normalize_email(email).map_err(|_| AuthError::InvalidCredentials)?;
 
         let identity = identities::find_password_identity(&self.auth_db, &email)
@@ -144,8 +172,21 @@ impl AuthService {
             .await?
             .ok_or(AuthError::InvalidCredentials)?;
 
+        if let Some(factor) = mfa_repo::find_totp(&self.auth_db, user.id).await?
+            && factor.confirmed_at.is_some()
+        {
+            let mfa = self.mfa.as_ref().ok_or(AuthError::MfaNotConfigured)?;
+            let (challenge_token, expires_in) = mfa.create_challenge(user.id).await?;
+            return Ok(LoginOutcome::MfaRequired {
+                challenge_token,
+                expires_in,
+            });
+        }
+
         let email_verified = identity.email_verified_at.is_some();
-        self.issue_session(user, email_verified).await
+        Ok(LoginOutcome::Session(Box::new(
+            self.issue_session(user, email_verified).await?,
+        )))
     }
 
     /// Creates a guest account with room-only scope. The device id is validated but not stored.
@@ -248,7 +289,7 @@ impl AuthService {
     }
 
     /// Loads the private account view for `GET /v1/users/@me`.
-    pub async fn self_user(&self, user_id: Uuid) -> Result<(users::Model, bool), AuthError> {
+    pub async fn self_user(&self, user_id: Uuid) -> Result<(users::Model, bool, bool), AuthError> {
         let user = user_repo::find_user_for_auth_by_id(&self.auth_db, user_id)
             .await?
             .ok_or(AuthError::InvalidToken)?;
@@ -260,8 +301,236 @@ impl AuthService {
         .await?
         .and_then(|identity| identity.email_verified_at)
         .is_some();
+        let mfa_enabled = self.mfa_enabled(user_id).await?;
 
-        Ok((user, verified))
+        Ok((user, verified, mfa_enabled))
+    }
+
+    /// True when a confirmed TOTP factor exists.
+    pub async fn mfa_enabled(&self, user_id: Uuid) -> Result<bool, AuthError> {
+        Ok(mfa_repo::find_totp(&self.auth_db, user_id)
+            .await?
+            .and_then(|factor| factor.confirmed_at)
+            .is_some())
+    }
+
+    /// Starts TOTP enrollment, replacing any unconfirmed factor.
+    pub async fn enroll_totp(&self, user_id: Uuid) -> Result<TotpEnrollment, AuthError> {
+        let mfa = self.mfa.as_ref().ok_or(AuthError::MfaNotConfigured)?;
+
+        if let Some(factor) = mfa_repo::find_totp(&self.auth_db, user_id).await?
+            && factor.confirmed_at.is_some()
+        {
+            return Err(AuthError::Conflict("MFA already enabled".to_owned()));
+        }
+
+        let user = user_repo::find_user_for_auth_by_id(&self.auth_db, user_id)
+            .await?
+            .ok_or(AuthError::InvalidToken)?;
+        let secret = generate_totp_secret();
+        let encrypted = mfa.encrypt_secret(&secret)?;
+
+        let tx = self.auth_db.begin().await?;
+        mfa_repo::replace_pending_totp(
+            &tx,
+            user_id,
+            &encrypted.ciphertext,
+            &encrypted.nonce,
+            mfa.key_id(),
+        )
+        .await?;
+        mfa_repo::delete_recovery_codes(&tx, user_id).await?;
+        tx.commit().await?;
+
+        let (secret, otpauth_url) = mfa.provisioning(&secret, &user.handle)?;
+        Ok(TotpEnrollment {
+            secret,
+            otpauth_url,
+        })
+    }
+
+    /// Confirms a pending TOTP factor and returns recovery codes once.
+    pub async fn confirm_totp(&self, user_id: Uuid, code: &str) -> Result<Vec<String>, AuthError> {
+        let mfa = self.mfa.as_ref().ok_or(AuthError::MfaNotConfigured)?;
+        let factor = mfa_repo::find_totp(&self.auth_db, user_id)
+            .await?
+            .ok_or(AuthError::MfaNotEnabled)?;
+        if factor.confirmed_at.is_some() {
+            return Err(AuthError::Conflict("MFA already enabled".to_owned()));
+        }
+
+        let user = user_repo::find_user_for_auth_by_id(&self.auth_db, user_id)
+            .await?
+            .ok_or(AuthError::InvalidToken)?;
+        let secret = mfa.decrypt_secret(&factor.secret_nonce, &factor.secret_ciphertext)?;
+        if !mfa.verify_totp(&secret, &user.handle, code)? {
+            return Err(AuthError::MfaInvalid);
+        }
+
+        let codes = generate_recovery_codes();
+        let hashes: Vec<Vec<u8>> = codes.iter().map(|(_, hash)| hash.clone()).collect();
+
+        let tx = self.auth_db.begin().await?;
+        if !mfa_repo::confirm(&tx, factor.id).await? {
+            return Err(AuthError::MfaNotEnabled);
+        }
+        mfa_repo::replace_recovery_codes(&tx, user_id, &hashes).await?;
+        tx.commit().await?;
+
+        Ok(codes.into_iter().map(|(code, _)| code).collect())
+    }
+
+    /// Verifies an MFA challenge and issues a session.
+    pub async fn verify_mfa(
+        &self,
+        challenge_token: &str,
+        code: &str,
+    ) -> Result<IssuedSession, AuthError> {
+        let mfa = self.mfa.as_ref().ok_or(AuthError::MfaNotConfigured)?;
+        let challenge = mfa
+            .load_challenge(challenge_token)
+            .await?
+            .ok_or(AuthError::ChallengeExpired)?;
+
+        let factor = mfa_repo::find_totp(&self.auth_db, challenge.user_id)
+            .await?
+            .ok_or(AuthError::MfaNotEnabled)?;
+        if factor.confirmed_at.is_none() {
+            return Err(AuthError::MfaNotEnabled);
+        }
+
+        let user = user_repo::find_user_for_auth_by_id(&self.auth_db, challenge.user_id)
+            .await?
+            .ok_or(AuthError::InvalidToken)?;
+        let secret = mfa.decrypt_secret(&factor.secret_nonce, &factor.secret_ciphertext)?;
+        let totp_valid = mfa.verify_totp(&secret, &user.handle, code)?;
+        let valid = totp_valid || self.consume_recovery_code(challenge.user_id, code).await?;
+
+        if !valid {
+            let attempts = challenge.attempts.saturating_add(1);
+            if attempts >= mfa.max_attempts() {
+                mfa.delete_challenge(challenge_token).await?;
+            } else {
+                mfa.save_challenge(
+                    challenge_token,
+                    &Challenge {
+                        attempts,
+                        ..challenge
+                    },
+                )
+                .await?;
+            }
+            return Err(AuthError::MfaInvalid);
+        }
+
+        mfa.delete_challenge(challenge_token).await?;
+        if totp_valid {
+            mfa_repo::touch_last_used(&self.auth_db, factor.id).await?;
+        }
+
+        let email_verified = identities::find_identity_for_user(
+            &self.auth_db,
+            challenge.user_id,
+            identities::PASSWORD_PROVIDER,
+        )
+        .await?
+        .and_then(|identity| identity.email_verified_at)
+        .is_some();
+
+        self.issue_session(user, email_verified).await
+    }
+
+    /// Disables TOTP and deletes recovery codes after re-authentication.
+    pub async fn disable_mfa(
+        &self,
+        user_id: Uuid,
+        password: &str,
+        code: &str,
+    ) -> Result<(), AuthError> {
+        self.verify_reauth(user_id, password, code).await?;
+
+        let tx = self.auth_db.begin().await?;
+        mfa_repo::delete_factor(&tx, user_id).await?;
+        mfa_repo::delete_recovery_codes(&tx, user_id).await?;
+        tx.commit().await?;
+        Ok(())
+    }
+
+    /// Regenerates recovery codes after re-authentication.
+    pub async fn regenerate_recovery_codes(
+        &self,
+        user_id: Uuid,
+        password: &str,
+        code: &str,
+    ) -> Result<Vec<String>, AuthError> {
+        self.verify_reauth(user_id, password, code).await?;
+
+        let codes = generate_recovery_codes();
+        let hashes: Vec<Vec<u8>> = codes.iter().map(|(_, hash)| hash.clone()).collect();
+        let tx = self.auth_db.begin().await?;
+        mfa_repo::replace_recovery_codes(&tx, user_id, &hashes).await?;
+        tx.commit().await?;
+        Ok(codes.into_iter().map(|(code, _)| code).collect())
+    }
+
+    async fn verify_reauth(
+        &self,
+        user_id: Uuid,
+        password: &str,
+        code: &str,
+    ) -> Result<(), AuthError> {
+        let identity = identities::find_identity_for_user(
+            &self.auth_db,
+            user_id,
+            identities::PASSWORD_PROVIDER,
+        )
+        .await?
+        .ok_or(AuthError::MfaNotEnabled)?;
+        let Some(secret_hash) = identity.secret_hash.clone() else {
+            return Err(AuthError::MfaNotEnabled);
+        };
+
+        let password = password.to_owned();
+        let passwords = self.passwords.clone();
+        let valid = tokio::task::spawn_blocking(move || passwords.verify(&password, &secret_hash))
+            .await
+            .map_err(|error| AuthError::PasswordHash(error.to_string()))??;
+        if !valid {
+            return Err(AuthError::InvalidCredentials);
+        }
+
+        let factor = mfa_repo::find_totp(&self.auth_db, user_id)
+            .await?
+            .ok_or(AuthError::MfaNotEnabled)?;
+        if factor.confirmed_at.is_none() {
+            return Err(AuthError::MfaNotEnabled);
+        }
+
+        let mfa = self.mfa.as_ref().ok_or(AuthError::MfaNotConfigured)?;
+        let user = user_repo::find_user_for_auth_by_id(&self.auth_db, user_id)
+            .await?
+            .ok_or(AuthError::InvalidToken)?;
+        let secret = mfa.decrypt_secret(&factor.secret_nonce, &factor.secret_ciphertext)?;
+        let totp_valid = mfa.verify_totp(&secret, &user.handle, code)?;
+        if !totp_valid && !self.consume_recovery_code(user_id, code).await? {
+            return Err(AuthError::MfaInvalid);
+        }
+        if totp_valid {
+            mfa_repo::touch_last_used(&self.auth_db, factor.id).await?;
+        }
+
+        Ok(())
+    }
+
+    async fn consume_recovery_code(&self, user_id: Uuid, code: &str) -> Result<bool, AuthError> {
+        let hash = hash_recovery_code(code);
+        let Some(row) = mfa_repo::find_recovery_code(&self.auth_db, user_id, &hash).await? else {
+            return Ok(false);
+        };
+        if row.used_at.is_some() {
+            return Ok(false);
+        }
+        Ok(mfa_repo::mark_recovery_used(&self.auth_db, user_id, &hash).await?)
     }
 
     async fn issue_session(

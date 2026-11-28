@@ -47,6 +47,7 @@ raskol-rtc = { path = "crates/raskol-rtc", version = "0.1.0" }
 raskol-api = { path = "crates/raskol-api", version = "0.1.0" }
 
 anyhow = "1"
+aes-gcm = "0.11"
 argon2 = "0.6"
 async-trait = "0.1"
 axum = { version = "0.8", features = ["macros"] }
@@ -71,6 +72,7 @@ sha2 = "0.11"
 str0m = "=0.26.0"
 thiserror = "2"
 tokio = { version = "1", features = ["full"] }
+totp-rs = { version = "6", features = ["otpauth"] }
 tower = { version = "0.5", features = ["util"] }
 tower-http = { version = "0.7", features = ["trace", "request-id", "cors"] }
 tracing = "0.1"

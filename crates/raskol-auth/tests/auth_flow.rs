@@ -11,7 +11,8 @@
 use ed25519_dalek::SigningKey;
 use ed25519_dalek::pkcs8::EncodePrivateKey;
 use raskol_auth::{
-    AccessTokenIssuer, AuthError, AuthKeys, AuthService, PasswordHasher, RegisterInput,
+    AccessTokenIssuer, AuthError, AuthKeys, AuthService, LoginOutcome, PasswordHasher,
+    RegisterInput,
 };
 use raskol_store::entities::users;
 use sea_orm::{Database, DatabaseConnection, EntityTrait};
@@ -83,13 +84,18 @@ async fn register_login_refresh_reuse_and_logout() {
     let bad_login = service.login(&email, "wrong-password").await;
     assert!(matches!(bad_login, Err(AuthError::InvalidCredentials)));
 
-    let session = service.login(&email, password).await.expect("login");
+    let outcome = service.login(&email, password).await.expect("login");
+    let session = match outcome {
+        LoginOutcome::Session(session) => *session,
+        LoginOutcome::MfaRequired { .. } => panic!("unexpected MFA challenge"),
+    };
     assert_eq!(session.user.id, user.id);
     assert!(!session.email_verified);
 
-    let (me, verified) = service.self_user(session.user.id).await.expect("self user");
+    let (me, verified, mfa_enabled) = service.self_user(session.user.id).await.expect("self user");
     assert_eq!(me.id, user.id);
     assert!(!verified);
+    assert!(!mfa_enabled);
 
     let claims = service
         .verify_access(&session.access_token)

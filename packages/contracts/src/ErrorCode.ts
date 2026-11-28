@@ -3,4 +3,4 @@
 /**
  * Canonical error codes shared across REST (`problem+json`) and WebSocket (`error`).
  */
-export type ErrorCode = "unauthorized" | "invalid_credentials" | "invalid_input" | "email_not_verified" | "missing_permission" | "not_found" | "conflict" | "offer_in_flight" | "room_full" | "rate_limited" | "payload_too_large" | "unsupported_codec" | "session_expired" | "revoked" | "internal";
+export type ErrorCode = "unauthorized" | "invalid_credentials" | "invalid_input" | "email_not_verified" | "mfa_invalid" | "mfa_not_enabled" | "challenge_expired" | "missing_permission" | "not_found" | "conflict" | "offer_in_flight" | "room_full" | "rate_limited" | "payload_too_large" | "unsupported_codec" | "session_expired" | "revoked" | "internal";

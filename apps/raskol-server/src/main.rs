@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use anyhow::Context;
 use raskol_api::{AppState, build_router};
-use raskol_auth::{AccessTokenIssuer, AuthKeys, AuthService, PasswordHasher};
+use raskol_auth::{AccessTokenIssuer, AuthKeys, AuthService, MfaRuntime, PasswordHasher};
 use raskol_cache::CacheClient;
 use raskol_config::AppConfig;
 use tokio::net::TcpListener;
@@ -46,7 +46,7 @@ async fn main() -> anyhow::Result<()> {
         }
     };
 
-    let auth = build_auth_service(&config)
+    let auth = build_auth_service(&config, cache.as_ref())
         .await
         .context("failed to initialize auth service")?
         .map(Arc::new);
@@ -79,7 +79,10 @@ async fn main() -> anyhow::Result<()> {
     Ok(())
 }
 
-async fn build_auth_service(config: &AppConfig) -> anyhow::Result<Option<AuthService>> {
+async fn build_auth_service(
+    config: &AppConfig,
+    cache: Option<&CacheClient>,
+) -> anyhow::Result<Option<AuthService>> {
     let (Some(private), Some(public)) = (
         config.auth.jwt_private_key_path.as_ref(),
         config.auth.jwt_public_key_path.as_ref(),
@@ -107,9 +110,31 @@ async fn build_auth_service(config: &AppConfig) -> anyhow::Result<Option<AuthSer
         .await
         .context("failed to connect to the auth database")?;
 
-    AuthService::new(auth_db, passwords, issuer, config.auth.refresh_ttl_secs)
-        .map(Some)
-        .context("failed to build auth service")
+    let mfa = match (&config.mfa.encryption_key, cache) {
+        (Some(key), Some(cache)) => Some(
+            MfaRuntime::from_base64_key(
+                cache.clone(),
+                key,
+                config.mfa.key_id.clone(),
+                config.mfa.issuer.clone(),
+                config.mfa.challenge_ttl_secs,
+                config.mfa.max_attempts,
+            )
+            .context("failed to build MFA runtime")?,
+        ),
+        _ => {
+            tracing::warn!("MFA encryption key or Redis missing; MFA endpoints disabled");
+            None
+        }
+    };
+
+    let mut service = AuthService::new(auth_db, passwords, issuer, config.auth.refresh_ttl_secs)
+        .context("failed to build auth service")?;
+    if let Some(mfa) = mfa {
+        service = service.with_mfa(mfa);
+    }
+
+    Ok(Some(service))
 }
 
 async fn shutdown_signal() {

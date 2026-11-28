@@ -1,0 +1,5 @@
+{
+  "status": "mfa_required",
+  "challenge_token": "mfa-challenge-token",
+  "expires_in": 300
+}

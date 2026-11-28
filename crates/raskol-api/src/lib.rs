@@ -3,6 +3,7 @@
 pub mod auth;
 pub mod error;
 pub mod gateway;
+pub mod mfa;
 pub mod openapi;
 pub mod relationships;
 pub mod routes;
@@ -82,6 +83,11 @@ pub fn build_router(state: AppState) -> Router {
         .route("/v1/auth/guest", post(auth::guest))
         .route("/v1/auth/refresh", post(auth::refresh))
         .route("/v1/auth/logout", post(auth::logout))
+        .route("/v1/auth/mfa/totp/enroll", post(mfa::enroll))
+        .route("/v1/auth/mfa/totp/confirm", post(mfa::confirm))
+        .route("/v1/auth/mfa/verify", post(mfa::verify))
+        .route("/v1/auth/mfa/disable", post(mfa::disable))
+        .route("/v1/auth/mfa/recovery-codes", post(mfa::recovery_codes))
         .route("/v1/users/@me", get(auth::me).patch(users::patch_me))
         .route("/v1/users/{id}", get(users::get_user))
         .route("/v1/gateway", get(gateway::gateway))

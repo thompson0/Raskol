@@ -238,6 +238,15 @@ Tags pinadas; o bucket é criado por um container de init separado.
 reavaliar antes de produção entre ELS pago (`dhi.io/minio`), build do source ou alternativa
 mantida (Garage/SeaweedFS). Nenhum código de aplicação depende do empacotamento.
 
+## ADR-036 — MFA opcional antes da fase de mídia
+
+**Status:** aceita · **Contexto:** o login vai ser consumido por desktop, mobile e web; mudar o
+shape de sucesso depois da mídia é caro. A 001 deixou 2FA para V1.
+**Decisão:** MFA **opcional por usuário** com TOTP + recovery codes, segredo AES-256-GCM, desafio
+no Redis e `LoginResponse` tagueado (`ok`/`mfa_required`). A `013-mfa` roda como M1.5, antes da 002.
+**Consequência:** clientes precisam tratar `mfa_required`; contas sem fator continuam só com senha;
+WebAuthn/passkeys ficam para a V2.
+
 ---
 
 ## Pendentes

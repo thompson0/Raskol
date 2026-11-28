@@ -59,7 +59,7 @@ pub async fn gateway(
         .auth
         .as_ref()
         .ok_or_else(|| ApiError::service_unavailable("auth is not configured", &trace))?;
-    let (user, _) = auth
+    let (user, _, _) = auth
         .self_user(claims.sub)
         .await
         .map_err(|error| map_auth_error(error, &trace))?;
