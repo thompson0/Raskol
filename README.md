@@ -146,3 +146,4 @@ docs/              # contract.md, decisions.md, glossary.md, data-model.md
 - [Glossário](./docs/glossary.md) — SFU, ICE, simulcast, QoE, gateway…
 - [Contrato](./docs/contract.md) — REST, gateway, sala, erros e auth.
 - [Modelo de dados](./docs/data-model.md) — schemas, tabelas, RLS e grants.
+- [Deploy](./docs/deploy.md) — host, systemd, script de deploy e action manual.

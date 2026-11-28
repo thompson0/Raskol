@@ -1,0 +1,82 @@
+name: Deploy
+
+# Manual deploy. The deployment logic lives on the host
+# (/opt/raskol/deploy.sh + raskol-server.service); this workflow only
+# triggers it over SSH from a chosen ref.
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch, tag or commit to deploy
+        required: true
+        default: main
+        type: string
+      run_migrations:
+        description: Run database migrations
+        required: true
+        default: true
+        type: boolean
+      build:
+        description: Rebuild the release binaries (off = config-only redeploy)
+        required: true
+        default: true
+        type: boolean
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  DEPLOY_HOST: 16.58.253.131
+  DEPLOY_USER: ubuntu
+  HEALTH_URL: http://127.0.0.1:8080/healthz
+
+jobs:
+  deploy:
+    name: Deploy to EC2
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Load SSH key
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          install -m 0700 -d ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+          chmod 0600 ~/.ssh/deploy_key
+          ssh-keyscan -t ed25519 "$DEPLOY_HOST" >> ~/.ssh/known_hosts
+
+      - name: Deploy
+        env:
+          REF: ${{ inputs.ref }}
+          RUN_MIGRATIONS: ${{ inputs.run_migrations }}
+          BUILD: ${{ inputs.build }}
+        run: |
+          if [[ ! "$REF" =~ ^[A-Za-z0-9._/-]+$ ]]; then
+            echo "invalid ref: $REF" >&2
+            exit 1
+          fi
+
+          args=(--ref "$REF")
+          [[ "$RUN_MIGRATIONS" == "true" ]] || args+=(--no-migrate)
+          [[ "$BUILD" == "true" ]] || args+=(--no-build)
+
+          ssh -i ~/.ssh/deploy_key -o BatchMode=yes \
+            "$DEPLOY_USER@$DEPLOY_HOST" \
+            "sudo /opt/raskol/deploy.sh $(printf '%q ' "${args[@]}")" \
+            | tee deploy.log
+
+          grep '^deployed ' deploy.log >> "$GITHUB_STEP_SUMMARY" || true
+
+      - name: Verify health
+        run: |
+          ssh -i ~/.ssh/deploy_key -o BatchMode=yes \
+            "$DEPLOY_USER@$DEPLOY_HOST" "curl -fsS $HEALTH_URL"
+
+      - name: Clean up key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key
