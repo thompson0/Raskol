@@ -1,4 +1,4 @@
-.PHONY: up down migrate test gen-contracts check-contracts fmt lint run mock dev-keys
+.PHONY: up down migrate test gen-contracts check-contracts fmt lint run mock dev dev-keys
 
 ifneq (,$(wildcard .env))
 include .env

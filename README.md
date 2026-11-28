@@ -55,6 +55,13 @@ make gen-contracts   # regenera contracts/ e packages/contracts/src
 make lint            # fmt + clippy -D warnings
 ```
 
+Ou tudo de uma vez para desenvolvimento (cria `.env`/chaves se faltarem, sobe a infra, migra e roda o
+servidor em foreground; `Ctrl+C` para o servidor, `make down` para os containers):
+
+```bash
+make dev
+```
+
 Frontend sem backend:
 
 ```bash
