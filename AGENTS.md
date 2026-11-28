@@ -104,6 +104,10 @@ Pendentes: **ADR-011** (dois PCs), **ADR-012** (simulcast),
 - **Não commitar, criar branch nem push sem pedido explícito.** Deixe no working tree e relate.
 - **Nunca** commitar segredos, `.env`, chaves ou build.
 - `str0m` é 0.x: **pin exato** + adaptador `raskol-rtc`.
+- **Um PR por vez, sempre com base na `main`.** Nunca abrir PR empilhado (base = outra branch de
+  feature): o merge cai na branch-base, não na `main`, e o trabalho "desaparece" sem erro. Se um
+  PR depender de outro, espere o merge; se a stack já existir, **retargete a base para `main`
+  antes de mergear** e confirme com `git cat-file -e origin/main:<arquivo>`.
 - Dados: **SeaORM** no código; SQL puro só no arquivo de RLS embutido e no `session::bind`.
 
 ---
