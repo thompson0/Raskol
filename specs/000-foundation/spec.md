@@ -18,7 +18,7 @@ v0 publicado. O frontend consegue trabalhar contra o mock sem esperar o backend.
 
 - Workspace Cargo do backend e workspace próprio do cliente.
 - Crate `raskol-protocol` e geração de `contracts/` (OpenAPI + schemas WS + fixtures).
-- Migrações iniciais e `docker-compose` (Postgres, Redis, MinIO, coturn).
+- Migrações iniciais e `docker-compose` (Postgres, Redis, SeaweedFS, coturn).
 - Config tipada, `/healthz`, `/readyz`, `/metrics`, `/version`.
 - Observabilidade base: logs JSON, traces OTLP, métricas Prometheus.
 - CI com os portões de qualidade.
@@ -36,7 +36,7 @@ v0 publicado. O frontend consegue trabalhar contra o mock sem esperar o backend.
 | RF-01 | `cargo build --workspace` e `nextest` passam do zero | em qualquer máquina limpa |
 | RF-02 | Contrato gerado a partir do Rust e commitado em `contracts/` | CI falha se divergir |
 | RF-03 | Servidor sobe e responde health/ready/metrics | ≤ 2 s no boot |
-| RF-04 | `docker compose up` sobe Postgres, Redis, MinIO e coturn | healthy em ≤ 60 s |
+| RF-04 | `docker compose up` sobe Postgres, Redis, SeaweedFS e coturn | healthy em ≤ 60 s |
 | RF-05 | Config validada no boot | aborta com mensagem clara |
 | RF-06 | Mock do contrato serve REST + gateway WS | frontend não depende do backend |
 | RNF-01 | Build local (incremental) | ≤ 5 min |

@@ -1,0 +1,14 @@
+{
+  "identities": [
+    {
+      "name": "raskol-dev",
+      "credentials": [
+        {
+          "accessKey": "raskol",
+          "secretKey": "raskol_dev_secret_change_me"
+        }
+      ],
+      "actions": ["Admin", "Read", "Write", "List", "Tagging"]
+    }
+  ]
+}

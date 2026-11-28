@@ -237,6 +237,7 @@ Tags pinadas; o bucket é criado por um container de init separado.
 **Consequência:** a API S3 para a aplicação não muda. A imagem está congelada e sem patches;
 reavaliar antes de produção entre ELS pago (`dhi.io/minio`), build do source ou alternativa
 mantida (Garage/SeaweedFS). Nenhum código de aplicação depende do empacotamento.
+**Substituída por:** ADR-037.
 
 ## ADR-036 — MFA opcional antes da fase de mídia
 
@@ -246,6 +247,18 @@ shape de sucesso depois da mídia é caro. A 001 deixou 2FA para V1.
 no Redis e `LoginResponse` tagueado (`ok`/`mfa_required`). A `013-mfa` roda como M1.5, antes da 002.
 **Consequência:** clientes precisam tratar `mfa_required`; contas sem fator continuam só com senha;
 WebAuthn/passkeys ficam para a V2.
+
+## ADR-037 — S3 local com SeaweedFS
+
+**Status:** aceita · **Contexto:** a ADR-035 manteve a imagem Bitnami legacy do MinIO porque a
+edição comunitária saiu do ar, mas ela está congelada e sem patches. É preciso um S3 local mantido e
+de operação simples em single-node.
+**Decisão:** o ambiente local e o CI usam **SeaweedFS 4.55** all-in-one (`server -s3`), com S3 em
+`8333`, master em `9333`, volume em `8081` e filer em `8888`. O bucket é criado por um container de
+init via `weed shell`; as credenciais de desenvolvimento ficam em `docker/seaweedfs/s3.json`.
+**Consequência:** o S3 local volta a ter manutenção ativa e a API S3 para a aplicação continua a
+mesma. Produção segue em S3 compatível (AWS S3). As credenciais do arquivo são apenas de
+desenvolvimento. ADR-035 fica substituída.
 
 ---
 

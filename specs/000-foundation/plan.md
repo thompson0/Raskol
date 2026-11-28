@@ -56,7 +56,7 @@ Dependência: `protocol` → `domain` → (`store`, `cache`, `auth`, `obs`) → 
 services:
   postgres:  # 17, healthcheck pg_isready, volume
   redis:     # 7, noeviction, healthcheck redis-cli ping
-  minio:     # S3, bucket attachments
+  seaweedfs:  # S3 local (bucket attachments)
   coturn:    # host network, external-ip
 ```
 

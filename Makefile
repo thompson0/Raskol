@@ -6,8 +6,8 @@ export
 endif
 
 up:
-	docker compose up -d --wait postgres redis minio coturn
-	docker compose run --rm minio-init
+	docker compose up -d --wait --remove-orphans postgres redis seaweedfs coturn
+	docker compose run --rm seaweedfs-init
 
 down:
 	docker compose down

@@ -35,14 +35,19 @@ if ! grep -Eq '^RASKOL_MFA_ENCRYPTION_KEY=.+' .env; then
   printf '\nRASKOL_MFA_ENCRYPTION_KEY=%s\n' "$MFA_KEY" >> .env
 fi
 
+# Migrate an .env created before the SeaweedFS switch.
+sed -i 's|^S3_ENDPOINT=http://127.0.0.1:9000$|S3_ENDPOINT=http://127.0.0.1:8333|' .env
+sed -i 's/^S3_ACCESS_KEY=minioadmin$/S3_ACCESS_KEY=raskol/' .env
+sed -i 's/^S3_SECRET_KEY=minioadmin_dev_change_me$/S3_SECRET_KEY=raskol_dev_secret_change_me/' .env
+
 set -a
 # shellcheck disable=SC1091
 . ./.env
 set +a
 
 echo "==> starting infrastructure"
-docker compose up -d --wait postgres redis minio coturn
-docker compose run --rm minio-init
+docker compose up -d --wait --remove-orphans postgres redis seaweedfs coturn
+docker compose run --rm seaweedfs-init
 
 echo "==> applying migrations"
 cargo run -q -p raskol-migration -- up

@@ -44,7 +44,7 @@ gravação (tap de RTP + fMP4), multi-nó de gateway, failover.
 
 - REST: `/v1/rooms/{id}/recording`, `/v1/rooms/{id}/playback`.
 - Interno: `room:node`, `node:{id}`, trunk SFU↔SFU.
-- Artefatos: S3/MinIO com lifecycle.
+- Artefatos: S3 compatível (SeaweedFS local) com lifecycle.
 
 ## Riscos
 

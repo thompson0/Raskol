@@ -47,7 +47,7 @@ Uma spec por funcionalidade. `plan.md` e `tasks.md` são criados **ao iniciar** 
 ## Primeiros passos
 
 ```bash
-make up              # Postgres, Redis, MinIO e coturn (healthy)
+make up              # Postgres, Redis, SeaweedFS e coturn (healthy)
 make migrate         # aplica a migração de bootstrap (schemas, funções, RLS)
 make dev-keys        # gera as chaves Ed25519 locais em config/ (ignorado pelo git)
 make mfa-key         # imprime uma chave base64 para RASKOL_MFA_ENCRYPTION_KEY
