@@ -538,7 +538,7 @@ CREATE TABLE media.rooms (
                      CHECK (max_participants BETWEEN 2 AND 500),
   max_publishers   integer NOT NULL DEFAULT 8
                      CHECK (max_publishers BETWEEN 1 AND 50),
-  region           text NOT NULL DEFAULT 'sa-east-1',
+  region           text NOT NULL DEFAULT 'us-east-2',
   created_at       timestamptz NOT NULL DEFAULT now(),
   closed_at        timestamptz,
   CHECK (visibility <> 'password' OR password_hash IS NOT NULL),

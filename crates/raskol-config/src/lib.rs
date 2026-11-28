@@ -105,7 +105,7 @@ impl Default for AppConfig {
                 host: IpAddr::V4(Ipv4Addr::UNSPECIFIED),
                 port: 8080,
                 public_ip: IpAddr::V4(Ipv4Addr::LOCALHOST),
-                region: "sa-east-1".to_owned(),
+                region: "us-east-2".to_owned(),
             },
             database: DatabaseConfig {
                 app_url: None,

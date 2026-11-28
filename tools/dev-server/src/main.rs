@@ -130,7 +130,7 @@ async fn ice() -> Json<Value> {
                 "credential": "mock"
             }
         ],
-        "region": "sa-east-1",
+        "region": "us-east-2",
         "expires_in": 600
     }))
 }

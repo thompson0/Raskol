@@ -73,7 +73,7 @@ assinante, TURN fallback, reconexão com ICE restart.
 | Porta | **7881/udp por worker**, `SO_REUSEPORT`, demux por endereço/ufrag |
 | Simulcast | `h` 1080p60 ~5 Mbps · `m` 720p30 ~2 Mbps · `l` 540p30 ~0,8 Mbps |
 | Áudio | Opus 48 kHz; jogo 64k stereo, mic 32k mono; FEC on; DTX só no mic |
-| Região | **sa-east-1** (usuários no Brasil) |
+| Região | **us-east-2** (região do host; ADR-040) |
 | Limites | **50 participantes / 8 publicando**; 8 áudios/cliente; 8 câmeras |
 | Codec | H.264 High + VP8 fallback; AV1 depois (valida em S1/S2) |
 

@@ -214,7 +214,7 @@ jogo 64k stereo, mic 32k mono, FEC on, DTX só no mic.
 
 ## ADR-033 — Capacidade e região do MVP
 
-**Status:** aceita · **Decisão:** SFU em **sa-east-1** (usuários no Brasil); **50 participantes** e
+**Status:** aceita · **Decisão:** SFU em **us-east-2**, a região do host (ADR-040); **50 participantes** e
 **8 publicando** por sala; 8 áudios decodificados por cliente; 8 câmeras (4 em `h`).
 **Consequência:** revisar os números depois do M2; egress é o limitador real.
 
@@ -286,6 +286,20 @@ chave estática, com permissão restrita a esse bucket.
 **Consequência:** a AWS passa a ser a fonte da verdade para a região do S3. O servidor só
 assina URLs; quem transfere o binário é o cliente, então a latência relevante é cliente ↔ S3.
 A região da mídia em tempo real não é decidida por esta ADR.
+
+---
+
+## ADR-040 — Região única em us-east-2
+
+**Status:** aceita · **Contexto:** a ADR-033 fixava a mídia em `sa-east-1` para cortar latência no
+Brasil, mas o SCP da organização (`p-evemx0po`) nega ações fora das regiões permitidas: criação de
+bucket e `ssm:GetParameter` em `sa-east-1` foram recusados explicitamente. O projeto opera com um
+nó único, então API e mídia compartilham a máquina de qualquer forma.
+**Decisão:** toda a plataforma — API, SFU/coturn, S3 e volumes — fica em **us-east-2**, a mesma
+região do host. A região passa a seguir o que a AWS permite.
+**Consequência:** o RTT até o Brasil é maior que o planejado. A ADR-033 é revisada apenas no trecho
+de região; 50 participantes, 8 publicando e os demais números continuam. Se o SCP liberar
+`sa-east-1` ou houver outra conta, a decisão volta à mesa antes do M2.
 
 ---
 

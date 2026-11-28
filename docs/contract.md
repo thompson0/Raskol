@@ -86,7 +86,7 @@ Content-Type: application/json
   "room_token": "…",
   "ws_url": "wss://rtc/v1/ws",
   "ice_servers": [{ "urls": ["stun:…"], "username": "…", "credential": "…" }],
-  "region": "sa-east-1",
+  "region": "us-east-2",
   "expires_in": 600
 }
 ```
