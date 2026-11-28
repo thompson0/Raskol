@@ -63,6 +63,21 @@ impl ApiError {
         )
     }
 
+    /// 404 for missing or hidden resources.
+    pub fn not_found(detail: impl Into<String>, trace_id: impl Into<String>) -> Self {
+        Self::new(StatusCode::NOT_FOUND, ErrorCode::NotFound, detail, trace_id)
+    }
+
+    /// 403 for blocked or unauthorized actions.
+    pub fn forbidden(detail: impl Into<String>, trace_id: impl Into<String>) -> Self {
+        Self::new(
+            StatusCode::FORBIDDEN,
+            ErrorCode::MissingPermission,
+            detail,
+            trace_id,
+        )
+    }
+
     /// 409 for unique-field or state conflicts.
     pub fn conflict(detail: impl Into<String>, trace_id: impl Into<String>) -> Self {
         Self::new(StatusCode::CONFLICT, ErrorCode::Conflict, detail, trace_id)

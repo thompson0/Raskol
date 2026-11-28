@@ -198,6 +198,76 @@ async fn identity_store_round_trip() {
 
 #[tokio::test]
 #[ignore = "requires DATABASE_URL, DROCSID_APP_DATABASE_URL, and DROCSID_AUTH_DATABASE_URL"]
+async fn block_is_invisible_but_enforced() {
+    let auth_db = connect_env("DROCSID_AUTH_DATABASE_URL").await;
+    let app_db = connect_env("DROCSID_APP_DATABASE_URL").await;
+    let migrator_db = connect_env("DATABASE_URL").await;
+
+    let blocker_id = Uuid::now_v7();
+    let blocked_id = Uuid::now_v7();
+    let blocker_handle = unique_handle();
+    let blocked_handle = unique_handle();
+    let blocker_email = format!("{blocker_handle}@example.test");
+    let blocked_email = format!("{blocked_handle}@example.test");
+
+    for (id, handle, email, name) in [
+        (blocker_id, &blocker_handle, &blocker_email, "Blocker"),
+        (blocked_id, &blocked_handle, &blocked_email, "Blocked"),
+    ] {
+        user_repo::insert_user(
+            &auth_db,
+            user_repo::NewUser {
+                id,
+                handle,
+                display_name: name,
+                email: Some(email),
+                is_guest: false,
+            },
+        )
+        .await
+        .expect("insert user");
+    }
+
+    let blocker_tx = drocsid_store::transaction_for_user(&app_db, blocker_id, "store-test")
+        .await
+        .expect("blocker transaction");
+    relationships::upsert(
+        &blocker_tx,
+        blocker_id,
+        blocked_id,
+        RelationshipKind::Blocked,
+    )
+    .await
+    .expect("block");
+    blocker_tx.commit().await.expect("commit block");
+
+    let blocked_tx = drocsid_store::transaction_for_user(&app_db, blocked_id, "store-test")
+        .await
+        .expect("blocked transaction");
+    let visible = relationships::list_for_user(&blocked_tx, blocked_id)
+        .await
+        .expect("list");
+    assert!(visible.is_empty(), "the blocked side must not see the row");
+    assert!(
+        relationships::is_blocked_by(&blocked_tx, blocker_id)
+            .await
+            .expect("is blocked"),
+        "the server must still enforce the block"
+    );
+    blocked_tx.commit().await.expect("commit read");
+
+    users::Entity::delete_by_id(blocker_id)
+        .exec(&migrator_db)
+        .await
+        .expect("cleanup blocker");
+    users::Entity::delete_by_id(blocked_id)
+        .exec(&migrator_db)
+        .await
+        .expect("cleanup blocked");
+}
+
+#[tokio::test]
+#[ignore = "requires DATABASE_URL, DROCSID_APP_DATABASE_URL, and DROCSID_AUTH_DATABASE_URL"]
 async fn app_role_reads_public_and_updates_profile() {
     let auth_db = connect_env("DROCSID_AUTH_DATABASE_URL").await;
     let app_db = connect_env("DROCSID_APP_DATABASE_URL").await;

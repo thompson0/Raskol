@@ -89,6 +89,40 @@ pub async fn find_public_user_by_handle(
         .await?)
 }
 
+/// Compact public summaries for relationship lists.
+#[derive(Debug, Clone, PartialEq, Eq, FromQueryResult)]
+pub struct UserSummaryRow {
+    pub id: Uuid,
+    pub handle: String,
+    pub display_name: String,
+    pub avatar_url: Option<String>,
+    pub is_guest: bool,
+}
+
+/// Loads public summaries for the given user IDs.
+pub async fn find_summaries(
+    conn: &impl ConnectionTrait,
+    ids: &[Uuid],
+) -> Result<Vec<UserSummaryRow>, StoreError> {
+    if ids.is_empty() {
+        return Ok(Vec::new());
+    }
+
+    Ok(users::Entity::find()
+        .select_only()
+        .columns([
+            users::Column::Id,
+            users::Column::Handle,
+            users::Column::DisplayName,
+            users::Column::AvatarUrl,
+            users::Column::IsGuest,
+        ])
+        .filter(users::Column::Id.is_in(ids.to_vec()))
+        .into_model::<UserSummaryRow>()
+        .all(conn)
+        .await?)
+}
+
 /// Reads a full account (including e-mail) for authentication. Requires `drocsid_auth`.
 pub async fn find_user_for_auth_by_email(
     conn: &impl ConnectionTrait,

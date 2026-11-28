@@ -29,6 +29,11 @@ use crate::routes;
         crate::auth::refresh,
         crate::auth::logout,
         crate::auth::me,
+        crate::users::patch_me,
+        crate::users::get_user,
+        crate::relationships::list,
+        crate::relationships::upsert,
+        crate::relationships::delete,
     ),
     components(
         schemas(
@@ -63,7 +68,9 @@ use crate::routes;
     modifiers(&SecurityAddon),
     tags(
         (name = "infra", description = "Liveness, readiness, version, and metrics endpoints"),
-        (name = "auth", description = "Registration, login, guests, tokens, and private profile")
+        (name = "auth", description = "Registration, login, guests, tokens, and private profile"),
+        (name = "users", description = "Public profiles and the current account"),
+        (name = "relationships", description = "Friends, requests, and blocks")
     )
 )]
 pub struct ApiDoc;
