@@ -8,7 +8,7 @@ negócio, nenhuma persistência e nenhum token real.
 ```bash
 cargo run -p raskol-dev-server
 # padrão: http://127.0.0.1:8787
-RASKOL_MOCK_PORT=9000 cargo run -p raskol-dev-server
+RASKOL_MOCK_PORT=8787 cargo run -p raskol-dev-server
 ```
 
 O harness do frontend é servido na raiz: <http://127.0.0.1:8787/>.

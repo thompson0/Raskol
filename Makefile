@@ -1,4 +1,4 @@
-.PHONY: up down migrate test gen-contracts check-contracts fmt lint run mock dev-keys mfa-key
+.PHONY: up down migrate test gen-contracts check-contracts fmt lint run mock dev dev-keys mfa-key
 
 ifneq (,$(wildcard .env))
 include .env
@@ -6,8 +6,8 @@ export
 endif
 
 up:
-	docker compose up -d --wait postgres redis minio coturn
-	docker compose run --rm minio-init
+	docker compose up -d --wait --remove-orphans postgres redis seaweedfs coturn
+	docker compose run --rm seaweedfs-init
 
 down:
 	docker compose down
@@ -33,6 +33,9 @@ lint:
 
 run:
 	cargo run -p raskol-server
+
+dev:
+	./scripts/dev.sh
 
 mock:
 	cargo run -p raskol-dev-server

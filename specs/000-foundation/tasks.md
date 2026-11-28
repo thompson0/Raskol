@@ -31,7 +31,7 @@
 
 ## Infra
 
-- [x] `docker-compose.yml`: Postgres, Redis, MinIO, coturn
+- [x] `docker-compose.yml`: Postgres, Redis, SeaweedFS, coturn
 - [x] Healthchecks e volumes
 - [x] SeaORM Migrator: schema em Rust + `sea-orm-cli migrate up` funcionando
 - [x] RLS/funções no SQL embutido da migração
@@ -47,7 +47,7 @@
 ## Verificação
 
 - [x] CI: fmt, clippy, nextest, deny, drift de contrato e gitleaks; typecheck TS fica no front e migrations/compose na action de deploy
-- [x] `docker compose up` healthy em ≤ 60 s (medido: 9,1 s com Postgres, Redis, MinIO e coturn)
+- [x] `docker compose up` healthy em ≤ 60 s (medido: 19,7 s com Postgres, Redis, SeaweedFS e coturn)
 - [x] README e decisions atualizados
 - [x] Nenhum segredo no histórico do PR
 
