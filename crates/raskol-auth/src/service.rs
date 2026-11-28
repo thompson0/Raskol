@@ -3,8 +3,11 @@
 //! The service owns the auth database pool. Callers receive entity models and tokens; mapping to
 //! protocol DTOs stays in the API layer.
 
+use std::sync::Arc;
+
 use chrono::{Duration, Utc};
 use raskol_cache::CacheClient;
+use raskol_mail::Mailer;
 use raskol_store::StoreError;
 use raskol_store::entities::users;
 use raskol_store::repositories::{
@@ -14,6 +17,7 @@ use sea_orm::entity::prelude::DateTimeWithTimeZone;
 use sea_orm::{DatabaseConnection, SqlErr, TransactionTrait};
 use uuid::Uuid;
 
+use crate::email;
 use crate::mfa::{
     Challenge, MfaRuntime, generate_recovery_codes, generate_totp_secret, hash_recovery_code,
 };
@@ -81,6 +85,8 @@ pub struct AuthService {
     refresh_ttl_secs: u64,
     mfa: Option<MfaRuntime>,
     cache: Option<CacheClient>,
+    mailer: Option<Arc<dyn Mailer>>,
+    link_base: String,
 }
 
 impl AuthService {
@@ -104,12 +110,21 @@ impl AuthService {
             refresh_ttl_secs,
             mfa: None,
             cache: None,
+            mailer: None,
+            link_base: String::new(),
         })
     }
 
     /// Attaches TOTP MFA support.
     pub fn with_mfa(mut self, mfa: MfaRuntime) -> Self {
         self.mfa = Some(mfa);
+        self
+    }
+
+    /// Attaches transactional e-mail delivery and the public link base.
+    pub fn with_mailer(mut self, mailer: Arc<dyn Mailer>, link_base: impl Into<String>) -> Self {
+        self.mailer = Some(mailer);
+        self.link_base = link_base.into();
         self
     }
 
@@ -156,6 +171,13 @@ impl AuthService {
             .map_err(map_registration_error)?;
 
         tx.commit().await?;
+
+        // Registration succeeds even when the message cannot be sent; the user
+        // can ask for another link later.
+        if let Err(err) = self.request_email_verification(user_id).await {
+            tracing::warn!(error = %err, "could not queue the verification e-mail");
+        }
+
         Ok(user)
     }
 
@@ -304,6 +326,112 @@ impl AuthService {
         }
 
         tx.commit().await?;
+        Ok(())
+    }
+
+    /// Issues a fresh verification link and sends it when e-mail is configured.
+    ///
+    /// Succeeds quietly when the account is already verified or the message does
+    /// not go out, so callers never reveal account state.
+    pub async fn request_email_verification(&self, user_id: Uuid) -> Result<(), AuthError> {
+        let Some(user) = user_repo::find_user_for_auth_by_id(&self.auth_db, user_id).await? else {
+            return Ok(());
+        };
+        let Some(address) = user.email.clone() else {
+            return Ok(());
+        };
+
+        let identity = identities::find_identity_for_user(
+            &self.auth_db,
+            user_id,
+            identities::PASSWORD_PROVIDER,
+        )
+        .await?;
+        if identity
+            .as_ref()
+            .and_then(|row| row.email_verified_at)
+            .is_some()
+        {
+            return Ok(());
+        }
+
+        let token = OpaqueToken::generate();
+        let tx = self.auth_db.begin().await?;
+        auth_tokens::delete_for_user(&tx, user_id, TokenKind::EmailVerify).await?;
+        auth_tokens::insert_token(
+            &tx,
+            auth_tokens::NewToken {
+                id: Uuid::now_v7(),
+                user_id,
+                kind: TokenKind::EmailVerify,
+                token_hash: token.hash(),
+                family_id: Uuid::now_v7(),
+                expires_at: (Utc::now() + Duration::hours(EMAIL_VERIFY_TTL_HOURS)).fixed_offset(),
+            },
+        )
+        .await?;
+        tx.commit().await?;
+
+        self.send_verification(&address, token.value()).await;
+        Ok(())
+    }
+
+    async fn send_verification(&self, to: &str, raw_token: &str) {
+        let Some(mailer) = self.mailer.as_ref() else {
+            return;
+        };
+
+        let app_link = format!("raskol://verify-email?token={raw_token}");
+        let web_link = format!(
+            "{}/verify-email?token={raw_token}",
+            self.link_base.trim_end_matches('/')
+        );
+        let message = email::verification(to, &app_link, &web_link, EMAIL_VERIFY_TTL_HOURS as u64);
+
+        if let Err(err) = mailer.send(message).await {
+            tracing::warn!(error = %err, "verification e-mail could not be sent");
+        }
+    }
+
+    /// Issues a verification link for an e-mail, ignoring unknown addresses so
+    /// the endpoint cannot be used to enumerate accounts.
+    pub async fn request_email_verification_for(&self, email: &str) -> Result<(), AuthError> {
+        let Ok(normalized) = normalize_email(email) else {
+            return Ok(());
+        };
+
+        let Some(identity) = identities::find_password_identity(&self.auth_db, &normalized).await?
+        else {
+            return Ok(());
+        };
+
+        self.request_email_verification(identity.user_id).await
+    }
+
+    /// Consumes a verification token and marks the identity as verified.
+    pub async fn verify_email(&self, raw_token: &str) -> Result<(), AuthError> {
+        let digest = digest_opaque_token(raw_token);
+        let tx = self.auth_db.begin().await?;
+
+        let Some(token) = auth_tokens::find_token_by_hash_for_update(&tx, &digest).await? else {
+            return Err(AuthError::InvalidToken);
+        };
+        if auth_tokens::kind_of(&token)? != TokenKind::EmailVerify || token.used_at.is_some() {
+            return Err(AuthError::InvalidToken);
+        }
+        if token.expires_at < Utc::now().fixed_offset() {
+            return Err(AuthError::ExpiredToken);
+        }
+
+        auth_tokens::mark_token_used(&tx, token.id).await?;
+        if let Some(identity) =
+            identities::find_identity_for_user(&tx, token.user_id, identities::PASSWORD_PROVIDER)
+                .await?
+        {
+            identities::mark_email_verified(&tx, identity.id).await?;
+        }
+        tx.commit().await?;
+
         Ok(())
     }
 
@@ -631,6 +759,9 @@ impl AuthService {
         Ok((Utc::now() + Duration::seconds(ttl)).fixed_offset())
     }
 }
+
+/// Lifetime of an e-mail verification link (spec 001: 24 h, single use).
+const EMAIL_VERIFY_TTL_HOURS: i64 = 24;
 
 /// Redis key holding a revoked access-token id; the TTL mirrors the token expiry.
 fn revoked_key(jti: Uuid) -> String {

@@ -10,7 +10,8 @@ use raskol_auth::{AccessClaims, AuthError, AuthService, LoginOutcome, RegisterIn
 use raskol_obs::TRACE_ID_HEADER;
 use raskol_protocol::{
     AuthSession, ErrorCode, GuestRequest, LoginRequest, LoginResponse, LogoutRequest,
-    ProblemDetails, RefreshRequest, RegisterRequest, RegisterResponse, SelfUser, TokenPair,
+    ProblemDetails, RefreshRequest, RegisterRequest, RegisterResponse, ResendVerificationRequest,
+    SelfUser, TokenPair, VerifyEmailRequest,
 };
 use raskol_store::entities::users;
 
@@ -234,6 +235,66 @@ pub async fn me(
         .map_err(|err| map_auth_error(err, &trace))?;
 
     Ok(Json(to_self_user(&user, email_verified, mfa_enabled)))
+}
+
+/// Confirms an e-mail address using the token from the link.
+#[utoipa::path(
+    post,
+    path = "/v1/auth/verify-email",
+    tag = "auth",
+    request_body = VerifyEmailRequest,
+    responses(
+        (status = 204, description = "E-mail verified"),
+        (status = 401, description = "Invalid or expired token", body = ProblemDetails)
+    )
+)]
+pub async fn verify_email(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(request): Json<VerifyEmailRequest>,
+) -> Result<StatusCode, ApiError> {
+    let trace = trace_id(&headers);
+    let auth = auth_service(&state, &trace)?;
+
+    auth.verify_email(&request.token)
+        .await
+        .map_err(|err| map_auth_error(err, &trace))?;
+
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// Sends another verification link. Always 204, so the endpoint cannot be used
+/// to discover whether an address has an account.
+#[utoipa::path(
+    post,
+    path = "/v1/auth/verify-email/request",
+    tag = "auth",
+    request_body = ResendVerificationRequest,
+    responses(
+        (status = 204, description = "Request accepted"),
+        (status = 429, description = "Rate limited", body = ProblemDetails)
+    )
+)]
+pub async fn request_verification(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(request): Json<ResendVerificationRequest>,
+) -> Result<StatusCode, ApiError> {
+    let trace = trace_id(&headers);
+    rate_limit::check(
+        &state,
+        rate_limit::VERIFY_RESEND_PER_EMAIL,
+        &request.email,
+        &trace,
+    )
+    .await?;
+
+    let auth = auth_service(&state, &trace)?;
+    auth.request_email_verification_for(&request.email)
+        .await
+        .map_err(|err| map_auth_error(err, &trace))?;
+
+    Ok(StatusCode::NO_CONTENT)
 }
 
 pub(crate) fn auth_service<'a>(

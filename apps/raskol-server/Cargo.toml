@@ -15,6 +15,7 @@ raskol-auth.workspace = true
 raskol-cache.workspace = true
 raskol-config.workspace = true
 raskol-gateway.workspace = true
+raskol-mail.workspace = true
 raskol-obs.workspace = true
 raskol-store.workspace = true
 tokio.workspace = true

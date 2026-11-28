@@ -101,3 +101,18 @@ pub async fn delete_token(conn: &impl ConnectionTrait, id: Uuid) -> Result<bool,
 pub fn kind_of(token: &auth_tokens::Model) -> Result<TokenKind, StoreError> {
     TokenKind::from_db(&token.kind)
 }
+
+/// Deletes every token of one kind for a user, so only the newest link works.
+pub async fn delete_for_user(
+    conn: &impl ConnectionTrait,
+    user_id: Uuid,
+    kind: TokenKind,
+) -> Result<u64, StoreError> {
+    let result = auth_tokens::Entity::delete_many()
+        .filter(auth_tokens::Column::UserId.eq(user_id))
+        .filter(auth_tokens::Column::Kind.eq(kind.as_str()))
+        .exec(conn)
+        .await?;
+
+    Ok(result.rows_affected)
+}

@@ -19,7 +19,7 @@
 - [x] Access JWT Ed25519 (10 min) + `kid`
 - [x] Refresh opaco rotativo + família + revogação
 - [x] Logout e denylist `revoked:{jti}` (família de refresh + access token no Redis)
-- [ ] Verificação de e-mail (token 24 h, uso único)
+- [x] Verificação de e-mail (token 24 h, uso único)
 - [ ] Reset de senha (token 1 h, uso único)
 - [~] Rate limit: login e registro (reset e reenvio entram com os endpoints de e-mail)
 
@@ -59,7 +59,7 @@
 ## E-mail
 
 - [ ] SES configurado (sandbox → produção)
-- [ ] Template de verificação (pt-BR)
+- [x] Template de verificação (pt-BR)
 - [ ] Template de reset (pt-BR)
 - [ ] Bounce/complaint registrados
 
