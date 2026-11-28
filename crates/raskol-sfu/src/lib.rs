@@ -1,5 +1,7 @@
 //! Selective Forwarding Unit (SFU) worker core (implemented in `002-media-core`).
 
+pub mod room;
+
 use thiserror::Error;
 
 /// Errors raised by SFU room workers.

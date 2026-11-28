@@ -10,3 +10,4 @@ workspace = true
 [dependencies]
 raskol-rtc.workspace = true
 thiserror.workspace = true
+uuid.workspace = true
