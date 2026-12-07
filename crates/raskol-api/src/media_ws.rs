@@ -106,9 +106,16 @@ async fn run(mut socket: WebSocket, claims: RoomClaims, trace: String) {
                 };
                 send(&mut socket, &reply).await;
             }
-            ClientMessage::IceCandidate { .. } => {
-                // Candidates are accepted once the engine exposes remote-candidate
-                // injection; the answer already carries the worker's host candidate.
+            ClientMessage::IceCandidate { candidate } => {
+                if session.add_remote_candidate(&candidate).is_err() {
+                    send(
+                        &mut socket,
+                        &ServerMessage::Error {
+                            code: "invalid_candidate".to_owned(),
+                        },
+                    )
+                    .await;
+                }
             }
             ClientMessage::Leave => break,
         }

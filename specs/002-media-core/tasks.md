@@ -27,7 +27,7 @@
 - [ ] `raskol-signaling`: `/v1/ws` autenticado por `room_token`, uma sessão por conexão
 - [ ] `publish.offer`/`publish.answer` com validação de `is_guest`, ban e `publish` grant
 - [ ] `subscribe.offer`/`subscribe.answer` com `desired_layer`
-- [ ] `ice.candidate` nos dois sentidos; `leave` e queda de WS liberam a subscription
+- [~] `ice.candidate` nos dois sentidos (remoto injetado; `leave`/queda de WS ainda não liberam subscription)
 - [ ] `offer_in_flight` para ofertas concorrentes na mesma sessão
 
 ## SFU
