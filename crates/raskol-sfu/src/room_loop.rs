@@ -42,12 +42,18 @@ impl<S: PeerSink> MediaRoom<S> {
     /// Registers a subscriber's writer.
     pub fn add_subscriber(&mut self, user: Uuid, sink: S) {
         self.subscribers.insert(user, sink);
+        self.publish_participants();
     }
 
     /// Removes a subscriber and every subscription it had.
     pub fn remove_subscriber(&mut self, user: Uuid) {
         self.subscribers.remove(&user);
         self.forwarder.unsubscribe_all(user);
+        self.publish_participants();
+    }
+
+    fn publish_participants(&self) {
+        metrics::gauge!("raskol_room_participants").set(self.subscribers.len() as f64);
     }
 
     /// Subscribes a registered user to a track (layer).

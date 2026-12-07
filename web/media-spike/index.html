@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>Spike S2 — publicar pela API local</title>
+    <style>
+      body { font: 14px/1.5 system-ui, sans-serif; margin: 2rem; max-width: 52rem; }
+      label { display: block; margin: .75rem 0 .25rem; }
+      input { width: 100%; padding: .4rem; box-sizing: border-box; }
+      button { margin-top: 1rem; padding: .5rem 1rem; }
+      pre { background: #0f172a; color: #e2e8f0; padding: 1rem; overflow: auto; height: 22rem; }
+      video { width: 320px; background: #111; margin-top: 1rem; }
+    </style>
+  </head>
+  <body>
+    <h1>Spike S2 — handshake real contra o SFU</h1>
+    <p>
+      Publica uma câmera falsa (canvas) com três camadas de simulcast e mostra
+      o resultado do offer/answer. É o handshake que destrava o adaptador
+      <code>str0m</code>. Assinar ainda não está implementado no servidor.
+    </p>
+
+    <label>API base<input id="base" value="http://127.0.0.1:8080" /></label>
+    <label>Access token (login)<input id="token" placeholder="cole o access_token" /></label>
+    <button id="run">Criar sala, entrar e publicar</button>
+    <video id="preview" autoplay muted playsinline></video>
+    <pre id="log"></pre>
+
+    <script>
+      const logEl = document.getElementById("log");
+      const log = (msg, data) => {
+        const line = `[${new Date().toISOString().slice(11, 19)}] ${msg}` +
+          (data === undefined ? "" : ` ${JSON.stringify(data)}`);
+        logEl.textContent += line + "\n";
+        logEl.scrollTop = logEl.scrollHeight;
+      };
+
+      const base = () => document.getElementById("base").value.replace(/\/$/, "");
+      const access = () => document.getElementById("token").value.trim();
+
+      async function api(path, options = {}) {
+        const response = await fetch(base() + path, {
+          ...options,
+          headers: {
+            "content-type": "application/json",
+            authorization: `Bearer ${access()}`,
+            ...(options.headers || {}),
+          },
+        });
+        const text = await response.text();
+        if (!response.ok) throw new Error(`${path} -> ${response.status}: ${text}`);
+        return text ? JSON.parse(text) : null;
+      }
+
+      function fakeCamera() {
+        const canvas = document.createElement("canvas");
+        canvas.width = 1920;
+        canvas.height = 1080;
+        const context = canvas.getContext("2d");
+        let frame = 0;
+        setInterval(() => {
+          context.fillStyle = `hsl(${(frame * 3) % 360} 70% 45%)`;
+          context.fillRect(0, 0, canvas.width, canvas.height);
+          context.fillStyle = "#fff";
+          context.font = "72px sans-serif";
+          context.fillText(`frame ${frame++}`, 80, 140);
+        }, 33);
+        return canvas.captureStream(30);
+      }
+
+      async function run() {
+        const room = await api("/v1/rooms", {
+          method: "POST",
+          body: JSON.stringify({ kind: "link" }),
+        });
+        log("sala criada", room);
+
+        const join = await api(`/v1/rooms/${room.id}/join`, { method: "POST" });
+        log("entrou", { expires_in: join.expires_in, ws_url: join.ws_url });
+
+        // WebSocket no browser não aceita header Authorization, então o token
+        // de sala vai na query string (o servidor aceita os dois caminhos).
+        const socket = new WebSocket(
+          base().replace(/^http/, "ws") + join.ws_url +
+            "?token=" + encodeURIComponent(join.room_token),
+        );
+        socket.onopen = async () => {
+          log("ws aberto");
+          const pc = new RTCPeerConnection();
+          pc.oniceconnectionstatechange = () =>
+            log("ice", pc.iceConnectionState);
+          pc.onconnectionstatechange = () =>
+            log("pc", pc.connectionState);
+
+          const stream = fakeCamera();
+          document.getElementById("preview").srcObject = stream;
+          const [track] = stream.getVideoTracks();
+
+          pc.addTransceiver(track, {
+            direction: "sendonly",
+            sendEncodings: [
+              { rid: "h", scaleResolutionDownBy: 1, maxBitrate: 5_000_000 },
+              { rid: "m", scaleResolutionDownBy: 2, maxBitrate: 2_000_000 },
+              { rid: "l", scaleResolutionDownBy: 4, maxBitrate: 800_000 },
+            ],
+          });
+
+          const offer = await pc.createOffer();
+          await pc.setLocalDescription(offer);
+          socket.send(JSON.stringify({ type: "publish_offer", sdp: offer.sdp }));
+          log("publish_offer enviado", { bytes: offer.sdp.length });
+
+          socket.onmessage = async (event) => {
+            const message = JSON.parse(event.data);
+            log("ws <-", message.type);
+            if (message.type === "publish_answer") {
+              await pc.setRemoteDescription({ type: "answer", sdp: message.sdp });
+              log("answer aplicado");
+            }
+            if (message.type === "error") log("erro do servidor", message);
+          };
+        };
+        socket.onerror = (event) => log("ws error", event.type);
+        socket.onclose = (event) => log("ws fechado", { code: event.code });
+      }
+
+      document.getElementById("run").addEventListener("click", () => {
+        run().catch((error) => log("FALHOU", String(error)));
+      });
+    </script>
+  </body>
+</html>
