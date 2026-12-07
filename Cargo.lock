@@ -3147,6 +3147,7 @@ dependencies = [
  "raskol-gateway",
  "raskol-obs",
  "raskol-protocol",
+ "raskol-rtc",
  "raskol-sfu",
  "raskol-store",
  "serde",

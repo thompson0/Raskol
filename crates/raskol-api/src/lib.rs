@@ -4,6 +4,7 @@ pub mod auth;
 pub mod error;
 pub mod gateway;
 pub mod ice;
+pub mod media_ws;
 pub mod mfa;
 pub mod openapi;
 pub mod rate_limit;
@@ -112,6 +113,7 @@ pub fn build_router(state: AppState) -> Router {
         .route("/v1/rooms", post(rooms::create))
         .route("/v1/rooms/{id}", get(rooms::get_room).delete(rooms::close))
         .route("/v1/rooms/{id}/join", post(rooms::join))
+        .route("/v1/ws", get(media_ws::media_socket))
         .route("/v1/relationships", get(relationships::list))
         .route(
             "/v1/relationships/{user_id}",
