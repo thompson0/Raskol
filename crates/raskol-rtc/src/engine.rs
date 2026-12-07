@@ -38,6 +38,14 @@ impl PeerSession {
         Ok(answer.to_sdp_string())
     }
 
+    /// Adds a remote candidate sent by the client (trickle ICE).
+    pub fn add_remote_candidate(&mut self, candidate: &str) -> Result<(), RtcError> {
+        let parsed = Candidate::from_sdp_string(candidate)
+            .map_err(|error| RtcError::RemoteSdp(error.to_string()))?;
+        self.rtc.add_remote_candidate(parsed);
+        Ok(())
+    }
+
     /// Next thing the engine wants to do: transmit a datagram or wait.
     pub fn poll_output(&mut self) -> Result<Output, RtcError> {
         self.rtc.poll_output()
@@ -132,6 +140,17 @@ mod tests {
         let mut session = PeerSession::new(Instant::now());
         let addr = "127.0.0.1:0".parse().expect("addr");
         session.add_local_candidate(addr).expect("candidate");
+    }
+
+    #[test]
+    fn accepts_a_trickled_candidate() {
+        install_crypto();
+
+        let mut session = PeerSession::new(Instant::now());
+        session
+            .add_remote_candidate("candidate:1 1 udp 2130706431 127.0.0.1 5000 typ host")
+            .expect("host candidate");
+        assert!(session.add_remote_candidate("garbage").is_err());
     }
 
     #[test]
