@@ -56,6 +56,8 @@ async-trait = "0.1"
 lettre = { version = "0.11", default-features = false, features = ["builder", "smtp-transport", "tokio1", "tokio1-rustls-tls"] }
 axum = { version = "0.8", features = ["macros"] }
 base64 = "0.23"
+hmac = "0.12"
+sha1 = "0.10"
 chrono = "0.4"
 figment = { version = "0.10", features = ["env", "toml"] }
 http = "1"

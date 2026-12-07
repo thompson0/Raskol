@@ -40,3 +40,23 @@ pub struct VersionResponse {
     pub git_sha: String,
     pub protocol_version: u16,
 }
+
+/// One ICE server as returned by `GET /v1/ice`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema, JsonSchema, TS)]
+pub struct IceServer {
+    pub urls: Vec<String>,
+    /// Present for TURN; the ephemeral user is `<expiry>:<user id>`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub username: Option<String>,
+    /// Present for TURN; base64 HMAC-SHA1 of the username with the TURN secret.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub credential: Option<String>,
+}
+
+/// ICE configuration for one client (`GET /v1/ice`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema, JsonSchema, TS)]
+pub struct IceResponse {
+    pub ice_servers: Vec<IceServer>,
+    /// Lifetime of the credentials, in seconds.
+    pub ttl_secs: u64,
+}
