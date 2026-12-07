@@ -1,6 +1,7 @@
 //! Adapter isolating `str0m` (0.x) behind a stable Raskol RTC boundary (ADR-009).
 
 pub mod engine;
+pub mod rtp;
 pub mod transport;
 
 use thiserror::Error;

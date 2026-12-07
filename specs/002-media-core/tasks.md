@@ -33,7 +33,7 @@
 ## SFU
 
 - [~] `Room`: participantes e publicadores (máquina de estados pronta); assinaturas e presença no Redis pendentes
-- [~] Encaminhamento RTP: política, fan-out e loop do engine prontos; adaptador str0m (RTP reescrito) pendente
+- [~] Encaminhamento RTP: política, fan-out, loop e reescrita por assinante prontos; adaptador str0m pendente
 - [x] **Nunca envia delta antes do keyframe**: gate por `(track, rid)` (buffer de GOP no engine pendente)
 - [ ] `track.layer`: troca de camada + PLI da camada nova
 - [x] Dedupe de PLI: no máximo 1 por `(track, rid)` a cada 500 ms (FIR como fallback ainda não)
