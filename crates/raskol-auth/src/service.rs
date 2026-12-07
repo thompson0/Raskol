@@ -567,6 +567,11 @@ impl AuthService {
             .issue_room(user_id, room_id, role, now, ttl_secs)
     }
 
+    /// Validates a room join token (`aud=room`).
+    pub fn verify_room_token(&self, token: &str) -> Result<crate::RoomClaims, AuthError> {
+        self.issuer.verify_room(token)
+    }
+
     /// Validates an access token and returns its claims.
     ///
     /// A token whose `jti` is in the denylist is rejected even before it expires.

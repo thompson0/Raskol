@@ -1,0 +1,159 @@
+//! Media socket: one WebSocket per participant, authenticated by a room token.
+//!
+//! The socket carries signalling only — SDP and candidates. Media never touches
+//! this path; RTP goes over the worker's UDP socket (ADR-008).
+
+use std::time::Instant;
+
+use axum::extract::State;
+use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
+use axum::http::HeaderMap;
+use axum::response::IntoResponse;
+use raskol_auth::RoomClaims;
+use raskol_rtc::engine::PeerSession;
+use serde::{Deserialize, Serialize};
+
+use crate::auth::{bearer_token, map_auth_error, trace_id};
+use crate::{ApiError, AppState};
+
+/// Messages a client may send on the media socket.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum ClientMessage {
+    /// Offer for the publishing peer connection.
+    PublishOffer { sdp: String },
+    /// Trickled ICE candidate; the engine takes them as they arrive.
+    IceCandidate { candidate: String },
+    /// Leaves the room; the socket closes.
+    Leave,
+}
+
+/// Messages the server sends back.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum ServerMessage {
+    /// Answer to `publish_offer`.
+    PublishAnswer { sdp: String },
+    /// The offer could not be accepted.
+    Error { code: String },
+}
+
+/// Upgrades an authenticated request to the media socket.
+pub async fn media_socket(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    ws: WebSocketUpgrade,
+) -> Result<impl IntoResponse, ApiError> {
+    let trace = trace_id(&headers);
+    let auth = state
+        .auth
+        .as_ref()
+        .ok_or_else(|| ApiError::service_unavailable("auth is not configured", &trace))?;
+    let token = bearer_token(&headers)
+        .ok_or_else(|| ApiError::unauthorized("missing room token", &trace))?;
+    let claims = auth
+        .verify_room_token(token)
+        .map_err(|error| map_auth_error(error, &trace))?;
+
+    // The room must still exist and the token must point at it.
+    {
+        let rooms = state.rooms.read().map_err(|_| ApiError::internal(&trace))?;
+        let room = rooms
+            .get(&claims.room_id)
+            .ok_or_else(|| ApiError::not_found("room not found", &trace))?;
+        if room.is_closed() {
+            return Err(ApiError::conflict("room is closed", &trace));
+        }
+    }
+
+    Ok(ws.on_upgrade(move |socket| run(socket, claims, trace)))
+}
+
+async fn run(mut socket: WebSocket, claims: RoomClaims, trace: String) {
+    let mut session = PeerSession::new(Instant::now());
+
+    while let Some(Ok(message)) = socket.recv().await {
+        let Message::Text(text) = message else {
+            continue;
+        };
+
+        let Ok(client) = serde_json::from_str::<ClientMessage>(&text) else {
+            send(
+                &mut socket,
+                &ServerMessage::Error {
+                    code: "invalid_message".to_owned(),
+                },
+            )
+            .await;
+            continue;
+        };
+
+        match client {
+            ClientMessage::PublishOffer { sdp } => {
+                let reply = match session.accept_offer(&sdp) {
+                    Ok(answer) => ServerMessage::PublishAnswer { sdp: answer },
+                    Err(error) => {
+                        tracing::warn!(
+                            trace_id = %trace,
+                            room_id = %claims.room_id,
+                            error = %error,
+                            "media offer rejected"
+                        );
+                        ServerMessage::Error {
+                            code: "invalid_offer".to_owned(),
+                        }
+                    }
+                };
+                send(&mut socket, &reply).await;
+            }
+            ClientMessage::IceCandidate { .. } => {
+                // Candidates are accepted once the engine exposes remote-candidate
+                // injection; the answer already carries the worker's host candidate.
+            }
+            ClientMessage::Leave => break,
+        }
+    }
+
+    tracing::info!(trace_id = %trace, room_id = %claims.room_id, "media socket closed");
+}
+
+async fn send(socket: &mut WebSocket, message: &ServerMessage) {
+    if let Ok(text) = serde_json::to_string(message) {
+        let _ = socket.send(Message::Text(text.into())).await;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::expect_used)]
+
+    use super::{ClientMessage, ServerMessage};
+
+    #[test]
+    fn parses_a_publish_offer() {
+        let raw = r#"{"type":"publish_offer","sdp":"v=0\r\n"}"#;
+        let message: ClientMessage = serde_json::from_str(raw).expect("parse");
+        assert!(matches!(message, ClientMessage::PublishOffer { .. }));
+    }
+
+    #[test]
+    fn parses_leave_and_candidates() {
+        assert_eq!(
+            serde_json::from_str::<ClientMessage>(r#"{"type":"leave"}"#).expect("leave"),
+            ClientMessage::Leave
+        );
+        assert!(serde_json::from_str::<ClientMessage>(
+            r#"{"type":"ice_candidate","candidate":"candidate:1 1 udp 1 127.0.0.1 5000 typ host"}"#
+        )
+        .is_ok());
+    }
+
+    #[test]
+    fn serialises_the_answer_with_the_contract_tag() {
+        let text = serde_json::to_string(&ServerMessage::PublishAnswer {
+            sdp: "v=0".to_owned(),
+        })
+        .expect("serialise");
+        assert!(text.contains(r#""type":"publish_answer""#));
+    }
+}
