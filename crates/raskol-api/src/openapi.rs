@@ -35,6 +35,7 @@ use crate::routes;
         crate::auth::request_password_reset,
         crate::auth::confirm_password_reset,
         crate::auth::me,
+        crate::ice::ice_servers,
         crate::mfa::enroll,
         crate::mfa::confirm,
         crate::mfa::verify,

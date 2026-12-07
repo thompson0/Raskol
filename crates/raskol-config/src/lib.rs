@@ -40,7 +40,19 @@ pub struct AppConfig {
     pub auth: AuthConfig,
     pub mfa: MfaConfig,
     pub mail: MailConfig,
+    pub ice: IceConfig,
     pub observability: ObservabilityConfig,
+}
+
+/// ICE/TURN settings handed to clients before they join a room.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct IceConfig {
+    /// Lifetime of the ephemeral TURN credential.
+    pub ttl_secs: u64,
+    pub stun_urls: Vec<String>,
+    pub turn_urls: Vec<String>,
+    /// Shared secret of coturn's `use-auth-secret` mode.
+    pub turn_secret: Option<String>,
 }
 
 /// Transactional e-mail settings.
@@ -134,6 +146,12 @@ impl Default for AppConfig {
                 jwt_kid: None,
                 jwt_private_key_path: None,
                 jwt_public_key_path: None,
+            },
+            ice: IceConfig {
+                ttl_secs: 600,
+                stun_urls: Vec::new(),
+                turn_urls: Vec::new(),
+                turn_secret: None,
             },
             mail: MailConfig {
                 smtp_url: None,
@@ -230,6 +248,16 @@ impl AppConfig {
                     "RASKOL_MAIL_SMTP_URL must use smtp:// or smtps://".to_owned(),
                 ));
             }
+        }
+        if self.ice.ttl_secs == 0 {
+            return Err(ConfigError::Validation(
+                "RASKOL_ICE_TTL_SECS must be greater than zero".to_owned(),
+            ));
+        }
+        if !self.ice.turn_urls.is_empty() && self.ice.turn_secret.is_none() {
+            return Err(ConfigError::Validation(
+                "TURN_URLS requires TURN_SECRET".to_owned(),
+            ));
         }
         Url::parse(&self.mail.link_base).map_err(|err| {
             ConfigError::Validation(format!("invalid RASKOL_MAIL_LINK_BASE: {err}"))
@@ -394,6 +422,19 @@ impl AppConfig {
         if let Some(val) = non_empty_env("RASKOL_MFA_ISSUER") {
             self.mfa.issuer = val;
         }
+        if let Some(val) = parse_env_u64("RASKOL_ICE_TTL_SECS")? {
+            self.ice.ttl_secs = val;
+        }
+        if let Some(val) = non_empty_env("STUN_URLS") {
+            self.ice.stun_urls = split_urls(&val);
+        }
+        if let Some(val) = non_empty_env("TURN_URLS") {
+            self.ice.turn_urls = split_urls(&val);
+        }
+        if let Some(val) = non_empty_env("TURN_SECRET") {
+            self.ice.turn_secret = Some(val);
+        }
+
         if let Some(val) = non_empty_env("RASKOL_MAIL_SMTP_URL") {
             self.mail.smtp_url = Some(val);
         }
@@ -413,6 +454,15 @@ impl AppConfig {
 
         Ok(())
     }
+}
+
+fn split_urls(value: &str) -> Vec<String> {
+    value
+        .split(',')
+        .map(str::trim)
+        .filter(|part| !part.is_empty())
+        .map(str::to_owned)
+        .collect()
 }
 
 fn non_empty_env(key: &str) -> Option<String> {

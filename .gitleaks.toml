@@ -1,0 +1,11 @@
+# gitleaks configuration.
+#
+# Extends the default rule set; the allowlist is intentionally narrow: it only
+# covers a published test vector, never a real credential.
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Public coturn HMAC vector used by a unit test"
+regexes = ['''89fFKcI9ukuNEMbbg\+D49WjNav0=''']

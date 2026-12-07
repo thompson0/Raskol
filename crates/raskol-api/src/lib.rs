@@ -3,6 +3,7 @@
 pub mod auth;
 pub mod error;
 pub mod gateway;
+pub mod ice;
 pub mod mfa;
 pub mod openapi;
 pub mod rate_limit;
@@ -105,6 +106,7 @@ pub fn build_router(state: AppState) -> Router {
         .route("/v1/users/@me", get(auth::me).patch(users::patch_me))
         .route("/v1/users/{id}", get(users::get_user))
         .route("/v1/gateway", get(gateway::gateway))
+        .route("/v1/ice", get(ice::ice_servers))
         .route("/v1/relationships", get(relationships::list))
         .route(
             "/v1/relationships/{user_id}",

@@ -30,7 +30,8 @@ pub use identity::{
     VerifyEmailRequest,
 };
 pub use rest::{
-    DependencyCheckStatus, HealthResponse, ReadyChecks, ReadyResponse, VersionResponse,
+    DependencyCheckStatus, HealthResponse, IceResponse, IceServer, ReadyChecks, ReadyResponse,
+    VersionResponse,
 };
 pub use signaling::{
     IceCandidateData, IcePeerConnection, MediaKind, MediaSource, RoomSessionReadyData,
