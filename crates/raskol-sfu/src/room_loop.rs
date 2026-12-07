@@ -79,6 +79,10 @@ impl<S: PeerSink> MediaRoom<S> {
                 delivered += 1;
             }
         }
+        if delivered > 0 {
+            metrics::counter!("raskol_rtp_forwarded_bytes")
+                .increment((payload.len() * delivered) as u64);
+        }
         delivered
     }
 
@@ -89,7 +93,11 @@ impl<S: PeerSink> MediaRoom<S> {
 
     /// Asks the publisher for a keyframe if the dedupe window allows it.
     pub fn request_keyframe(&mut self, key: &TrackKey, now: std::time::Instant) -> bool {
-        self.forwarder.request_keyframe(key, now)
+        let requested = self.forwarder.request_keyframe(key, now);
+        if requested {
+            metrics::counter!("raskol_pli_total").increment(1);
+        }
+        requested
     }
 }
 
