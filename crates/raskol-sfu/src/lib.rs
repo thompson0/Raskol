@@ -3,6 +3,7 @@
 pub mod forwarding;
 pub mod manager;
 pub mod room;
+pub mod room_loop;
 
 use thiserror::Error;
 

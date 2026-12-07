@@ -230,6 +230,27 @@ mod tests {
     }
 
     #[test]
+    fn transmits_and_receives_between_two_sockets() {
+        let sender = UdpMux::bind(SocketAddr::from((Ipv4Addr::LOCALHOST, 0))).expect("sender");
+        let receiver = UdpMux::bind(SocketAddr::from((Ipv4Addr::LOCALHOST, 0))).expect("receiver");
+        let target = receiver.local_addr().expect("addr");
+
+        assert_eq!(sender.send_to(b"hello", target).expect("send"), 5);
+
+        let mut buffer = [0u8; 64];
+        let mut received = Vec::new();
+        for _ in 0..50 {
+            if let Ok((len, _from)) = receiver.recv_from(&mut buffer) {
+                received = buffer[..len].to_vec();
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(2));
+        }
+
+        assert_eq!(received, b"hello".to_vec());
+    }
+
+    #[test]
     fn reuse_port_allows_two_workers_on_the_same_port() {
         let first = UdpMux::bind(SocketAddr::from((Ipv4Addr::LOCALHOST, 0))).expect("first bind");
         let port = first.local_addr().expect("addr").port();
