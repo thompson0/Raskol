@@ -41,6 +41,7 @@ raskol-protocol = { path = "crates/raskol-protocol", version = "0.1.0" }
 raskol-domain = { path = "crates/raskol-domain", version = "0.1.0" }
 raskol-config = { path = "crates/raskol-config", version = "0.1.0" }
 raskol-store = { path = "crates/raskol-store", version = "0.1.0" }
+raskol-sfu = { path = "crates/raskol-sfu", version = "0.1.0" }
 raskol-cache = { path = "crates/raskol-cache", version = "0.1.0" }
 raskol-mail = { path = "crates/raskol-mail", version = "0.1.0" }
 raskol-auth = { path = "crates/raskol-auth", version = "0.1.0" }

@@ -68,6 +68,9 @@ async fn main() -> anyhow::Result<()> {
         auth,
         cache,
         gateway: raskol_gateway::GatewayHub::default(),
+        rooms: Arc::new(std::sync::RwLock::new(
+            raskol_sfu::manager::RoomManager::new(),
+        )),
         metrics,
     };
 

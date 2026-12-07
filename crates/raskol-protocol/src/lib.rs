@@ -8,6 +8,7 @@ pub mod envelope;
 pub mod error;
 pub mod gateway;
 pub mod identity;
+pub mod media;
 pub mod rest;
 pub mod signaling;
 
@@ -29,6 +30,7 @@ pub use identity::{
     SelfUser, TokenPair, TotpConfirmRequest, TotpEnrollResponse, UpdateProfileRequest, UserProfile,
     VerifyEmailRequest,
 };
+pub use media::{CreateRoomRequest, JoinRoomResponse, RoomKind, RoomResponse};
 pub use rest::{
     DependencyCheckStatus, HealthResponse, IceResponse, IceServer, ReadyChecks, ReadyResponse,
     VersionResponse,

@@ -874,6 +874,207 @@
         ]
       }
     },
+    "/v1/rooms": {
+      "post": {
+        "tags": [
+          "media"
+        ],
+        "summary": "Creates a room owned by the caller.",
+        "operationId": "create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRoomRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Room created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/v1/rooms/{id}": {
+      "get": {
+        "tags": [
+          "media"
+        ],
+        "summary": "Returns a room's public state.",
+        "operationId": "get_room",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Room id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Room",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Room not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "media"
+        ],
+        "summary": "Closes a room. Only the host may do it; the room stays readable.",
+        "operationId": "close",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Room id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Room closed"
+          },
+          "403": {
+            "description": "Only the host may close",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Room not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/v1/rooms/{id}/join": {
+      "post": {
+        "tags": [
+          "media"
+        ],
+        "summary": "Joins a room and returns the room token for the media socket.",
+        "operationId": "join",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Room id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Joined",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JoinRoomResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Room not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Room full or closed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
     "/v1/users/@me": {
       "get": {
         "tags": [
@@ -1055,6 +1256,18 @@
           }
         }
       },
+      "CreateRoomRequest": {
+        "type": "object",
+        "description": "Body of `POST /v1/rooms`.",
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/RoomKind"
+          }
+        }
+      },
       "DependencyCheckStatus": {
         "type": "string",
         "description": "Health status of an individual backing dependency.",
@@ -1160,6 +1373,33 @@
               "null"
             ],
             "description": "Present for TURN; the ephemeral user is `<expiry>:<user id>`."
+          }
+        }
+      },
+      "JoinRoomResponse": {
+        "type": "object",
+        "description": "Result of `POST /v1/rooms/{id}/join`: the token to present on the media socket.",
+        "required": [
+          "room_id",
+          "room_token",
+          "ws_url",
+          "expires_in"
+        ],
+        "properties": {
+          "expires_in": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "room_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "room_token": {
+            "type": "string"
+          },
+          "ws_url": {
+            "type": "string"
           }
         }
       },
@@ -1526,6 +1766,47 @@
         "properties": {
           "email": {
             "type": "string"
+          }
+        }
+      },
+      "RoomKind": {
+        "type": "string",
+        "description": "How a room was created.",
+        "enum": [
+          "link",
+          "dm_call"
+        ]
+      },
+      "RoomResponse": {
+        "type": "object",
+        "description": "Public view of a room.",
+        "required": [
+          "id",
+          "kind",
+          "participants",
+          "publishers",
+          "closed"
+        ],
+        "properties": {
+          "closed": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/RoomKind"
+          },
+          "participants": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "publishers": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
           }
         }
       },
