@@ -5,6 +5,7 @@ pub mod forwarding;
 pub mod manager;
 pub mod room;
 pub mod room_loop;
+pub mod subscription;
 
 use thiserror::Error;
 

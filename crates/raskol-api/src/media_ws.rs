@@ -24,6 +24,14 @@ pub enum ClientMessage {
     PublishOffer { sdp: String },
     /// Trickled ICE candidate; the engine takes them as they arrive.
     IceCandidate { candidate: String },
+    /// Pauses or resumes the subscription.
+    TrackPause {
+        mid: String,
+        rid: Option<String>,
+        paused: bool,
+    },
+    /// Requests a simulcast layer; the next forwarded packet must be a keyframe.
+    TrackLayer { mid: String, rid: String },
     /// Leaves the room; the socket closes.
     Leave,
 }
@@ -34,6 +42,12 @@ pub enum ClientMessage {
 pub enum ServerMessage {
     /// Answer to `publish_offer`.
     PublishAnswer { sdp: String },
+    /// The subscription changed as requested.
+    TrackUpdated {
+        mid: String,
+        rid: Option<String>,
+        paused: bool,
+    },
     /// The offer could not be accepted.
     Error { code: String },
 }
@@ -71,6 +85,7 @@ pub async fn media_socket(
 
 async fn run(mut socket: WebSocket, claims: RoomClaims, trace: String) {
     let mut session = PeerSession::new(Instant::now());
+    let mut subscription = raskol_sfu::subscription::SubscriptionState::new();
 
     while let Some(Ok(message)) = socket.recv().await {
         let Message::Text(text) = message else {
@@ -117,6 +132,41 @@ async fn run(mut socket: WebSocket, claims: RoomClaims, trace: String) {
                     .await;
                 }
             }
+            ClientMessage::TrackPause { mid, rid, paused } => {
+                if paused {
+                    subscription.pause();
+                } else {
+                    subscription.resume();
+                }
+                send(
+                    &mut socket,
+                    &ServerMessage::TrackUpdated {
+                        mid,
+                        rid,
+                        paused: subscription.is_paused(),
+                    },
+                )
+                .await;
+            }
+            ClientMessage::TrackLayer { mid, rid } => {
+                if subscription.select_layer(&rid) {
+                    tracing::info!(
+                        trace_id = %trace,
+                        mid = %mid,
+                        rid = %rid,
+                        "layer requested; waiting for a keyframe"
+                    );
+                }
+                send(
+                    &mut socket,
+                    &ServerMessage::TrackUpdated {
+                        mid,
+                        rid: Some(rid),
+                        paused: subscription.is_paused(),
+                    },
+                )
+                .await;
+            }
             ClientMessage::Leave => break,
         }
     }
@@ -153,6 +203,21 @@ mod tests {
             r#"{"type":"ice_candidate","candidate":"candidate:1 1 udp 1 127.0.0.1 5000 typ host"}"#
         )
         .is_ok());
+    }
+
+    #[test]
+    fn parses_track_pause_and_track_layer() {
+        let pause: ClientMessage =
+            serde_json::from_str(r#"{"type":"track_pause","mid":"0","rid":"h","paused":true}"#)
+                .expect("pause");
+        assert!(matches!(
+            pause,
+            ClientMessage::TrackPause { paused: true, .. }
+        ));
+
+        let layer: ClientMessage =
+            serde_json::from_str(r#"{"type":"track_layer","mid":"0","rid":"l"}"#).expect("layer");
+        assert!(matches!(layer, ClientMessage::TrackLayer { .. }));
     }
 
     #[test]

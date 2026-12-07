@@ -37,7 +37,7 @@
 - [x] **Nunca envia delta antes do keyframe**: gate por `(track, rid)` (buffer de GOP no engine pendente)
 - [ ] `track.layer`: troca de camada + PLI da camada nova
 - [x] Dedupe de PLI: no máximo 1 por `(track, rid)` a cada 500 ms (FIR como fallback ainda não)
-- [ ] `track.pause`: interrompe egress em ≤ 200 ms
+- [~] `track.pause`: estado e mensagem prontos; interrupção do egress depende do adaptador str0m
 - [ ] Keyframe sob demanda ao entrar um assinante (sem PLI storm)
 
 ## Qualidade e robustez
