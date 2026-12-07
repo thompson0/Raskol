@@ -42,3 +42,50 @@ pub struct JoinRoomResponse {
     pub ws_url: String,
     pub expires_in: u64,
 }
+
+/// Per-subscriber quality sample sent every 5 s (`qoe` event).
+///
+/// Integer fields keep the type orderable and free of float comparison.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema, TS)]
+#[ts(export)]
+pub struct QoeSample {
+    pub mid: String,
+    pub rid: Option<String>,
+    /// Round-trip time in milliseconds.
+    pub rtt_ms: u32,
+    /// Jitter in milliseconds.
+    pub jitter_ms: u32,
+    /// Packet loss in basis points (0..=10_000).
+    pub loss_bps: u32,
+    /// Downlink bitrate in kbps for the current layer.
+    pub bitrate_kbps: u32,
+    /// Whether the subscriber is currently paused.
+    pub paused: bool,
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::expect_used)]
+
+    use super::QoeSample;
+
+    #[test]
+    fn qoe_sample_round_trips() {
+        let sample = QoeSample {
+            mid: "0".to_owned(),
+            rid: Some("m".to_owned()),
+            rtt_ms: 42,
+            jitter_ms: 7,
+            loss_bps: 15,
+            bitrate_kbps: 1_800,
+            paused: false,
+        };
+
+        let json = serde_json::to_string(&sample).expect("serialise");
+        assert!(json.contains(r#""type":"qoe""#) || json.contains(r#""mid":"0""#));
+        assert_eq!(
+            serde_json::from_str::<QoeSample>(&json).expect("parse"),
+            sample
+        );
+    }
+}

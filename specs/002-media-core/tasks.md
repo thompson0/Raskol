@@ -42,7 +42,7 @@
 
 ## Qualidade e robustez
 
-- [ ] QoE por assinante a cada 5 s (RTT, jitter, perda, camada atual) pelo WS `qoe`
+- [~] QoE por assinante a cada 5 s: forma da mensagem pronta; amostragem depende das estatísticas do engine
 - [ ] Reconexão com ICE restart em 1/3/8 s
 - [ ] TURN fallback quando o UDP direto falha (≤ 5 s para conectar)
 - [ ] Política de `room_full` (50 participantes / 8 publicando) e `room.closed` no fechamento do host

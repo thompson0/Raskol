@@ -30,7 +30,7 @@ pub use identity::{
     SelfUser, TokenPair, TotpConfirmRequest, TotpEnrollResponse, UpdateProfileRequest, UserProfile,
     VerifyEmailRequest,
 };
-pub use media::{CreateRoomRequest, JoinRoomResponse, RoomKind, RoomResponse};
+pub use media::{CreateRoomRequest, JoinRoomResponse, QoeSample, RoomKind, RoomResponse};
 pub use rest::{
     DependencyCheckStatus, HealthResponse, IceResponse, IceServer, ReadyChecks, ReadyResponse,
     VersionResponse,

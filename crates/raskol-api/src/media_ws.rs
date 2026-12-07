@@ -5,8 +5,8 @@
 
 use std::time::Instant;
 
-use axum::extract::State;
 use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
+use axum::extract::{Query, State};
 use axum::http::HeaderMap;
 use axum::response::IntoResponse;
 use raskol_auth::RoomClaims;
@@ -52,9 +52,16 @@ pub enum ServerMessage {
     Error { code: String },
 }
 
+/// Token as sent by a browser, which cannot set an `Authorization` header.
+#[derive(Debug, serde::Deserialize)]
+pub struct WsAuth {
+    pub token: Option<String>,
+}
+
 /// Upgrades an authenticated request to the media socket.
 pub async fn media_socket(
     State(state): State<AppState>,
+    Query(query): Query<WsAuth>,
     headers: HeaderMap,
     ws: WebSocketUpgrade,
 ) -> Result<impl IntoResponse, ApiError> {
@@ -63,8 +70,14 @@ pub async fn media_socket(
         .auth
         .as_ref()
         .ok_or_else(|| ApiError::service_unavailable("auth is not configured", &trace))?;
+
+    // Browsers cannot set headers on a WebSocket, so the query string is the
+    // documented path for them; native clients use the bearer header.
     let token = bearer_token(&headers)
+        .map(str::to_owned)
+        .or(query.token)
         .ok_or_else(|| ApiError::unauthorized("missing room token", &trace))?;
+    let token = token.as_str();
     let claims = auth
         .verify_room_token(token)
         .map_err(|error| map_auth_error(error, &trace))?;
