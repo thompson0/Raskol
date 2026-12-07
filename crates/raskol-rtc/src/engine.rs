@@ -51,6 +51,33 @@ impl PeerSession {
         self.rtc.poll_output()
     }
 
+    /// Drains every transmit the engine has queued, advancing due timers.
+    ///
+    /// The caller owns the socket, so this returns datagrams instead of sending
+    /// them: the SFU loop feeds them to `UdpMux::send_to`. Timers that are
+    /// already due are applied here — without that, ICE never retransmits.
+    pub fn drain_transmits(&mut self, now: Instant) -> Vec<(SocketAddr, Vec<u8>)> {
+        let mut datagrams = Vec::new();
+
+        loop {
+            match self.rtc.poll_output() {
+                Ok(Output::Transmit(transmit)) => {
+                    datagrams.push((transmit.destination, transmit.contents.to_vec()));
+                }
+                Ok(Output::Timeout(due)) => {
+                    if due > now {
+                        break;
+                    }
+                    let _ = self.rtc.handle_input(Input::Timeout(due));
+                }
+                Ok(Output::Event(_)) => {}
+                Err(_) => break,
+            }
+        }
+
+        datagrams
+    }
+
     /// Feeds one received datagram to the engine.
     ///
     /// A datagram the engine cannot parse is dropped, which is the right
@@ -140,6 +167,29 @@ mod tests {
         let mut session = PeerSession::new(Instant::now());
         let addr = "127.0.0.1:0".parse().expect("addr");
         session.add_local_candidate(addr).expect("candidate");
+    }
+
+    #[test]
+    fn drains_ice_transmits_once_a_remote_candidate_exists() {
+        install_crypto();
+
+        let now = Instant::now();
+        let mut session = PeerSession::new(now);
+        session
+            .add_local_candidate("127.0.0.1:0".parse().expect("addr"))
+            .expect("local candidate");
+        session.accept_offer(&video_offer()).expect("answer");
+
+        session
+            .add_remote_candidate("candidate:1 1 udp 2130706431 127.0.0.1 5001 typ host")
+            .expect("remote candidate");
+
+        let datagrams = session.drain_transmits(Instant::now());
+        assert!(
+            !datagrams.is_empty(),
+            "ICE connectivity checks should be queued"
+        );
+        assert!(!datagrams[0].1.is_empty(), "datagram carries STUN");
     }
 
     #[test]
