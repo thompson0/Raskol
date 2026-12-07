@@ -1,5 +1,6 @@
 //! Selective Forwarding Unit (SFU) worker core (implemented in `002-media-core`).
 
+pub mod forwarding;
 pub mod manager;
 pub mod room;
 

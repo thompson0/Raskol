@@ -33,10 +33,10 @@
 ## SFU
 
 - [~] `Room`: participantes e publicadores (máquina de estados pronta); assinaturas e presença no Redis pendentes
-- [ ] Encaminhamento RTP sem cópia por assinante (payload compartilhado)
-- [ ] **Nunca envia delta antes do keyframe**: buffer de GOP curto por `(track, rid)`
+- [~] Encaminhamento RTP sem cópia por assinante (política de fan-out pronta; I/O do engine pendente)
+- [x] **Nunca envia delta antes do keyframe**: gate por `(track, rid)` (buffer de GOP no engine pendente)
 - [ ] `track.layer`: troca de camada + PLI da camada nova
-- [ ] Dedupe de PLI: no máximo 1 por `(track, rid)` a cada 500 ms; FIR como fallback
+- [x] Dedupe de PLI: no máximo 1 por `(track, rid)` a cada 500 ms (FIR como fallback ainda não)
 - [ ] `track.pause`: interrompe egress em ≤ 200 ms
 - [ ] Keyframe sob demanda ao entrar um assinante (sem PLI storm)
 
