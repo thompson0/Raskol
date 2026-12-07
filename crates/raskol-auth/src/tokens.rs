@@ -29,6 +29,23 @@ pub struct AccessClaims {
     pub exp: u64,
 }
 
+/// Audience of a room join token; it cannot be used as an access token.
+pub const ROOM_AUDIENCE: &str = "room";
+
+/// Claims of a room join token.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RoomClaims {
+    pub iss: String,
+    pub sub: Uuid,
+    pub aud: String,
+    pub room_id: Uuid,
+    /// `host`, `participant` or `viewer`.
+    pub role: String,
+    pub jti: Uuid,
+    pub iat: u64,
+    pub exp: u64,
+}
+
 /// A signed access token and the claims it carries.
 #[derive(Clone, PartialEq, Eq)]
 pub struct IssuedAccessToken {
@@ -165,6 +182,50 @@ impl AccessTokenIssuer {
         Ok(IssuedAccessToken { token, claims })
     }
 
+    /// Issues a room join token for `user_id` in `room_id`.
+    pub fn issue_room(
+        &self,
+        user_id: Uuid,
+        room_id: Uuid,
+        role: &str,
+        issued_at_secs: u64,
+        ttl_secs: u64,
+    ) -> Result<String, AuthError> {
+        let claims = RoomClaims {
+            iss: self.issuer.clone(),
+            sub: user_id,
+            aud: ROOM_AUDIENCE.to_owned(),
+            room_id,
+            role: role.to_owned(),
+            jti: Uuid::now_v7(),
+            iat: issued_at_secs,
+            exp: issued_at_secs.saturating_add(ttl_secs),
+        };
+
+        let mut header = Header::new(Algorithm::EdDSA);
+        header.kid = self.keys.kid.clone();
+
+        encode(&header, &claims, &self.keys.encoding)
+            .map_err(|err| AuthError::InvalidKey(err.to_string()))
+    }
+
+    /// Validates a room join token, refusing tokens with another audience.
+    pub fn verify_room(&self, token: &str) -> Result<RoomClaims, AuthError> {
+        let mut validation = Validation::new(Algorithm::EdDSA);
+        validation.set_audience(&[ROOM_AUDIENCE]);
+        validation.set_issuer(&[self.issuer.as_str()]);
+        validation.set_required_spec_claims(&["exp", "iss", "aud", "sub"]);
+        validation.validate_exp = true;
+        validation.leeway = 0;
+
+        decode::<RoomClaims>(token, &self.keys.decoding, &validation)
+            .map(|data| data.claims)
+            .map_err(|err| match err.kind() {
+                jsonwebtoken::errors::ErrorKind::ExpiredSignature => AuthError::ExpiredToken,
+                _ => AuthError::InvalidToken,
+            })
+    }
+
     /// Validates signature, issuer, audience, expiry, and required claims.
     pub fn verify(&self, token: &str) -> Result<AccessClaims, AuthError> {
         let mut validation = Validation::new(Algorithm::EdDSA);
@@ -237,6 +298,26 @@ mod tests {
             .as_bytes()
             .to_vec();
         (private, signing.verifying_key().to_bytes())
+    }
+
+    #[test]
+    fn room_tokens_are_typed_and_audience_separated() {
+        let issuer = issuer(None, "api", 600);
+        let user = Uuid::now_v7();
+        let room = Uuid::now_v7();
+
+        let token = issuer
+            .issue_room(user, room, "participant", unix_now().expect("clock"), 600)
+            .expect("room token");
+
+        let claims = issuer.verify_room(&token).expect("verify room");
+        assert_eq!(claims.room_id, room);
+        assert_eq!(claims.sub, user);
+        assert_eq!(claims.role, "participant");
+        assert_eq!(claims.aud, ROOM_AUDIENCE);
+
+        // A room token must not open an authenticated API call.
+        assert!(issuer.verify(&token).is_err());
     }
 
     fn issuer(kid: Option<&str>, audience: &str, ttl_secs: u64) -> AccessTokenIssuer {

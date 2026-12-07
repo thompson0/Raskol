@@ -8,6 +8,7 @@ pub mod mfa;
 pub mod openapi;
 pub mod rate_limit;
 pub mod relationships;
+pub mod rooms;
 pub mod routes;
 pub mod users;
 
@@ -35,6 +36,7 @@ pub struct AppState {
     pub auth: Option<Arc<AuthService>>,
     pub cache: Option<CacheClient>,
     pub gateway: raskol_gateway::GatewayHub,
+    pub rooms: Arc<std::sync::RwLock<raskol_sfu::manager::RoomManager>>,
     pub metrics: PrometheusHandle,
 }
 
@@ -107,6 +109,9 @@ pub fn build_router(state: AppState) -> Router {
         .route("/v1/users/{id}", get(users::get_user))
         .route("/v1/gateway", get(gateway::gateway))
         .route("/v1/ice", get(ice::ice_servers))
+        .route("/v1/rooms", post(rooms::create))
+        .route("/v1/rooms/{id}", get(rooms::get_room).delete(rooms::close))
+        .route("/v1/rooms/{id}/join", post(rooms::join))
         .route("/v1/relationships", get(relationships::list))
         .route(
             "/v1/relationships/{user_id}",

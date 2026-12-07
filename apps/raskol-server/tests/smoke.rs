@@ -37,6 +37,9 @@ async fn server_smoke_health_ready_metrics_version_and_openapi() {
         auth: None,
         cache: None,
         gateway: raskol_gateway::GatewayHub::default(),
+        rooms: std::sync::Arc::new(std::sync::RwLock::new(
+            raskol_sfu::manager::RoomManager::new(),
+        )),
         metrics,
     };
 

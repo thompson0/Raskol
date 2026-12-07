@@ -139,6 +139,9 @@ mod tests {
             auth: None,
             cache: None,
             gateway: raskol_gateway::GatewayHub::default(),
+            rooms: Arc::new(std::sync::RwLock::new(
+                raskol_sfu::manager::RoomManager::new(),
+            )),
             metrics,
         }
     }

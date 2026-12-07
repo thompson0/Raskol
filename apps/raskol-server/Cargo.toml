@@ -17,6 +17,7 @@ raskol-config.workspace = true
 raskol-gateway.workspace = true
 raskol-mail.workspace = true
 raskol-obs.workspace = true
+raskol-sfu.workspace = true
 raskol-store.workspace = true
 tokio.workspace = true
 tracing.workspace = true

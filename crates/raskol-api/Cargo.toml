@@ -16,6 +16,7 @@ raskol-domain.workspace = true
 raskol-gateway.workspace = true
 raskol-obs.workspace = true
 raskol-protocol.workspace = true
+raskol-sfu.workspace = true
 raskol-store.workspace = true
 http.workspace = true
 metrics.workspace = true

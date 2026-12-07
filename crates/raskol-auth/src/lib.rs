@@ -22,8 +22,8 @@ pub use service::{
     RegisterInput, TotpEnrollment,
 };
 pub use tokens::{
-    AccessClaims, AccessTokenIssuer, AuthKeys, IssuedAccessToken, OpaqueToken, TokenHash,
-    digest_opaque_token,
+    AccessClaims, AccessTokenIssuer, AuthKeys, IssuedAccessToken, OpaqueToken, ROOM_AUDIENCE,
+    RoomClaims, TokenHash, digest_opaque_token,
 };
 
 use thiserror::Error;

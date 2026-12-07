@@ -554,6 +554,19 @@ impl AuthService {
         Ok(())
     }
 
+    /// Issues a room join token for `user_id`, signed with the access keys.
+    pub fn issue_room_token(
+        &self,
+        user_id: Uuid,
+        room_id: Uuid,
+        role: &str,
+        ttl_secs: u64,
+    ) -> Result<String, AuthError> {
+        let now = Utc::now().timestamp().max(0) as u64;
+        self.issuer
+            .issue_room(user_id, room_id, role, now, ttl_secs)
+    }
+
     /// Validates an access token and returns its claims.
     ///
     /// A token whose `jti` is in the denylist is rejected even before it expires.
